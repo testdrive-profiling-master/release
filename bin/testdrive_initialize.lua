@@ -25,42 +25,27 @@ function key_pairs(t)
 end
 
 -------------------------------------------------------
--- Extra wrapper function
--------------------------------------------------------
--- Failure should be handled with an error
-function CreateMemory(mem_size, mem_name)
-	if System.CreateMemory(mem_size, mem_name) == false then
-		error("Can't create memory model : " .. mem_name)
-	end
-end
-
--- Failure should be handled with an error
-function RunProfile(filename)
-	if System.RunProfile(filename) == false then
-		error("Can't Run profile script : " .. filename)
-	end
-end
-
--------------------------------------------------------
 -- initialization for TestDrive Profiling Master
 -------------------------------------------------------
 System.Execute("setup_mingw.bat", "", ".\\", nil)
-System.Execute("setup_eclipse.bat", "", ".\\", nil)
+if lfs.IsExist("eclipse") == false then
+	System.Execute("setup_eclipse.bat", "", ".\\", nil)
+end
 
 -------------------------------------------------------
 --check installed msys2 package
 -------------------------------------------------------
 local __installed_package = {}
 do
-	local	sList	= String(exec("pacman -Q"))
+	local	sPath	= "msys64/var/lib/pacman/local"
 	
-	while (sList.TokenizePos >= 0) do
-		local	sPackage	= sList:Tokenize("\r\n")
-		sPackage:Trim(" ")
-		sPackage:CutBack(" ", true)
-		
-		if sPackage:Length() > 0 then
-			__installed_package[#__installed_package + 1] = sPackage.s
+	if lfs.IsExist(sPath) then
+		for sFolder in lfs.dir(sPath) do
+			local	sPackage	= sFolder:match("^(.*)%-[^%-]+%-[^%-]+$")
+			
+			if sPackage ~= nil then
+				__installed_package[#__installed_package + 1] = sPackage
+			end
 		end
 	end
 end
@@ -78,30 +63,6 @@ function RequireMingwPackage(package_name)
 		LOGI("Installing new requried package : " .. package_name)
 		System.Execute("pacman", "-S --noconfirm " .. package_name, ".\\msys64\\usr\\bin", nil)
 		__installed_package[#__installed_package + 1] = package_name
-	end
-end
-
--- Most recent required package
-RequireMingwPackage("mingw-w64-ucrt-x86_64-libevent")				-- 2024/8
-RequireMingwPackage("mingw-w64-ucrt-x86_64-tgui")					-- 2024/8
-RequireMingwPackage("mingw-w64-ucrt-x86_64-enet")					-- 2024/9
-RequireMingwPackage("mingw-w64-ucrt-x86_64-nodejs")					-- 2024/10
-RequireMingwPackage("mingw-w64-ucrt-x86_64-7zip")
-RequireMingwPackage("mingw-w64-ucrt-x86_64-gtk3")
-RequireMingwPackage("base-devel")									-- 2026/3
-RequireMingwPackage("mingw-w64-ucrt-x86_64-meson")
-RequireMingwPackage("cpio")
-RequireMingwPackage("mingw-w64-ucrt-x86_64-llvm")					-- 2026/4
-RequireMingwPackage("mingw-w64-ucrt-x86_64-lld")
-RequireMingwPackage("mingw-w64-ucrt-x86_64-git")
-RequireMingwPackage("mingw-w64-ucrt-x86_64-lua54")
-
-do	-- should delete this later
-	local banned_path = String()
-	banned_path:GetEnvironment("TESTDRIVE_DIR")
-	banned_path = banned_path.s .. "bin/msys64/ucrt64/bin/make.exe"
-	if lfs.IsExist(banned_path) then
-		exec("rm -f \"" .. banned_path .. "\"")
 	end
 end
 

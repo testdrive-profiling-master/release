@@ -1,0 +1,140 @@
+/* Colors of the program. Every page links this file (and theme.js) before its own style, and uses the colors only by these variables.
+   Light is the default, dark : <html data-theme="dark"> (set by theme.js) */
+:root {
+	color-scheme: light;			/* scroll bars and lists of the web browser */
+	/* frame of the main window : title bar, menu bar, status bar */
+	--frame-bg: #e6e9ed;			/* menu bar, status bar, title area, gap between the panels */
+	--frame-bg-top: #f7f8f9;		/* top of the gradient of the title area */
+	--center-bg: #d8dde1;			/* center of the main window, while no document is docked */
+	--title-bg: #d8dde1;			/* title bar */
+	--title-fg: #212529;
+	--title-fg-inactive: #868e96;
+	/* common */
+	--text: #212529;
+	--text-dim: #6c757d;
+	--disabled-fg: #9aa3ab;
+	--icon: #495057;				/* small glyphs : close button of a tab, +/- of a box */
+	--accent: #0d6efd;
+	--accent-light: #6ea8fe;		/* bright part of the progress bar, and its glow */
+	--hover: rgba(0, 0, 0, 0.1);
+	--hover-weak: rgba(0, 0, 0, 0.06);
+	--separator: rgba(0, 0, 0, 0.18);
+	--border: #c4cad1;
+	--border-strong: #9aa3ab;
+	--line: #9aa3ab;				/* tree lines, outline of the +/- boxes */
+	/* dock panels */
+	--panel-bg: #ffffff;
+	--header-bg: #e6e9ed;			/* tab bar, auto hide bar */
+	--tab-fg: #6c757d;				/* inactive tab */
+	--row-hover: #e7eaee;
+	--row-selected: #ccdffc;
+	--group-bg: #e6e9ed;			/* group header of the property grid */
+	--group-fg: #495057;
+	--desc-bg: #f7f8f9;				/* description of the property grid */
+	--input-bg: #ffffff;			/* value being edited */
+	--focus-ring: #86b7fe;
+	/* console */
+	--console-bg: #ffffff;
+	--console-bar: #eff1f3;			/* command input, scroll bar */
+	--console-border: #c4cad1;
+	--console-fg: #212529;
+	--console-dim: #868e96;			/* placeholder of the command input */
+	--console-prompt: #0a9a55;
+	--console-link: #0b5ed7;
+	--console-selection: #b6d4fe;
+	--console-thumb: #9aa3ab;		/* scroll bar */
+	--console-thumb-hover: #868e96;
+	--console-thumb-active: #6c757d;
+	/* colors of the ANSI codes of the console : 0 ~ 7 (ESC[30~37m), 8 ~ 15 (ESC[90~97m) */
+	--ansi-0: #000000;
+	--ansi-1: #f00000;
+	--ansi-2: #0a8f4f;
+	--ansi-3: #8f7a00;
+	--ansi-4: #0000ff;
+	--ansi-5: #a626a4;
+	--ansi-6: #0b7f99;
+	--ansi-7: #495057;
+	--ansi-8: #868e96;
+	--ansi-9: #f00000;
+	--ansi-10: #0a9a55;
+	--ansi-11: #c9a400;
+	--ansi-12: #2f74d0;
+	--ansi-13: #b83db8;
+	--ansi-14: #0e8fb0;
+	--ansi-15: #212529;
+	/* popup menu (menu_project.html) */
+	--menu-bg: #ffffff;
+	--menu-border: #9aa3ab;
+	--menu-recent-bg: #eff1f3;
+	--menu-hover-bg: #ccdffc;
+	--menu-hover-border: #86b7fe;
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;				/* scroll bars and lists of the web browser */
+	/* frame of the main window : title bar, menu bar, status bar */
+	--frame-bg: #2b3035;			/* menu bar, status bar, title area, gap between the panels */
+	--frame-bg-top: #444a51;		/* top of the gradient of the title area */
+	--center-bg: #1a1d20;			/* center of the main window, while no document is docked */
+	--title-bg: #1a1d20;			/* title bar */
+	--title-fg: #e9ecef;
+	--title-fg-inactive: #7d848c;
+	/* common */
+	--text: #dee2e6;
+	--text-dim: #868e96;
+	--disabled-fg: #5c636a;
+	--icon: #ced4da;				/* small glyphs : close button of a tab, +/- of a box */
+	--accent: #4d94ff;
+	--accent-light: #a8cbff;		/* bright part of the progress bar, and its glow */
+	--hover: rgba(255, 255, 255, 0.1);
+	--hover-weak: rgba(255, 255, 255, 0.07);
+	--separator: rgba(255, 255, 255, 0.18);
+	--border: #3a4047;
+	--border-strong: #495057;
+	--line: #6c757d;				/* tree lines, outline of the +/- boxes */
+	/* dock panels */
+	--panel-bg: #212529;
+	--header-bg: #2b3035;			/* tab bar, auto hide bar */
+	--tab-fg: #9aa0a6;				/* inactive tab */
+	--row-hover: #2b3035;
+	--row-selected: #1d3b66;
+	--group-bg: #2b3035;			/* group header of the property grid */
+	--group-fg: #adb5bd;
+	--desc-bg: #1a1d20;				/* description of the property grid */
+	--input-bg: #121416;				/* value being edited */
+	--focus-ring: #3d7bd9;
+	/* console */
+	--console-bg: #1a1d20;
+	--console-bar: #212529;			/* command input, scroll bar */
+	--console-border: #343a40;
+	--console-fg: #e9ecef;
+	--console-dim: #868e96;			/* placeholder of the command input */
+	--console-prompt: #23d18b;
+	--console-link: #4c9be8;
+	--console-selection: #264f78;
+	--console-thumb: #9aa0a6;		/* scroll bar */
+	--console-thumb-hover: #c8ccd0;
+	--console-thumb-active: #e8eaed;
+	/* colors of the ANSI codes of the console : 0 ~ 7 (ESC[30~37m), 8 ~ 15 (ESC[90~97m) */
+	--ansi-0: #000000;
+	--ansi-1: #cd3131;
+	--ansi-2: #0dbc79;
+	--ansi-3: #e5e510;
+	--ansi-4: #4c9be8;
+	--ansi-5: #d670d6;
+	--ansi-6: #11a8cd;
+	--ansi-7: #e5e5e5;
+	--ansi-8: #9aa0a6;
+	--ansi-9: #f14c4c;
+	--ansi-10: #23d18b;
+	--ansi-11: #f5f543;
+	--ansi-12: #74b3f5;
+	--ansi-13: #e391e3;
+	--ansi-14: #29b8db;
+	--ansi-15: #ffffff;
+	/* popup menu (menu_project.html) */
+	--menu-bg: #2b3035;
+	--menu-border: #495057;
+	--menu-recent-bg: #1a1d20;
+	--menu-hover-bg: #1d3b66;
+	--menu-hover-border: #3d7bd9;
+}

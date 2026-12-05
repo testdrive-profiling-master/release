@@ -1,0 +1,6 @@
+.WebView2
+bin/eclipse
+bin/msys64
+bin/notepad
+*.ini
+*.json

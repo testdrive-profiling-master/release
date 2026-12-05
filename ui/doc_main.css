@@ -1,0 +1,50 @@
+/* Style of the main document (doc_main.html) */
+* {
+	-webkit-user-select: none;
+	-moz-user-select: -moz-none;
+	-o-user-select: none;
+	user-select: none;
+	font-size: 12px;
+}
+
+p, input {
+	-webkit-user-select: text;
+	-moz-user-select: text;
+	-o-user-select: text;
+	user-select: text;
+}
+
+.navbar-nav > li > a {
+	padding-top: 2px;
+	padding-bottom: 2px;
+	line-height: 15px;
+}
+
+.tab-pane.fade {
+  transition: all 0.2s;
+  transform: translateY(0.5rem);
+}
+
+.tab-pane.fade.show {
+  transform: translateY(0rem);
+}
+
+.bg-primary {
+    background-color: rgba(0, 0, 0, 0.2)!important;
+}
+
+hr {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  border: 0;
+  border-top: 1px solid var(--separator);
+}
+
+#dock_content {
+	padding: 0 0 8px 0;
+}
+
+/* 'bg-white' of Bootstrap : the (dark) background of the page */
+.bg-white {
+	background-color: var(--bs-body-bg) !important;
+}

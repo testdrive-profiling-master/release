@@ -11,15 +11,16 @@ cd %TESTDRIVE_DIR%bin
 :JRE_CHECK
 setlocal
 
-for /f "tokens=3" %%g in ('java -version 2^>^&1 ^| findstr /i "64-Bit"') do (
-    set JAVAVER=%%g
+@rem 'java -version' is run only once : the version (java version "1.8.0_xxx"), and 64 bit (Java HotSpot(TM) 64-Bit Server VM / OpenJDK 64-Bit Server VM)
+set JAVAVER=
+set JAVA64=
+for /f "tokens=1-3" %%a in ('java -version 2^>^&1') do (
+    if /i "%%b"=="version" set JAVAVER=%%c
+    if /i "%%b"=="64-Bit" set JAVA64=1
+    if /i "%%c"=="64-Bit" set JAVA64=1
 )
 
-if "%JAVAVER%"=="" goto JRE_INSTALLATION
-
-for /f "tokens=3" %%g in ('java -version 2^>^&1 ^| findstr /i "version"') do (
-    set JAVAVER=%%g
-)
+if "%JAVA64%"=="" goto JRE_INSTALLATION
 
 if "%JAVAVER%"=="" (
 	echo Java Runtime Environment is not found!

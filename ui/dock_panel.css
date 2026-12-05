@@ -1,0 +1,380 @@
+/* Common style of the dock panel pages */
+* {
+	user-select: none;
+	font-size: 12px;
+}
+html, body {
+	height: 100%;
+	margin: 0;
+	overflow: hidden;
+}
+body {
+	display: flex;
+	flex-direction: column;
+	background: var(--panel-bg);
+	color: var(--text);
+	line-height: 1.25;
+}
+
+/* header : tabs of the docked group, in the style of the Windows 11 Explorer tabs
+   (hidden while floating, the native caption is used) */
+#dock_header {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: flex-end;
+	height: 26px;
+	padding: 0 8px;
+	background: var(--header-bg);
+	cursor: default;
+}
+body.dock-floating #dock_header {
+	display: none;
+}
+
+/* Title bar of the floating window : the same look as the title bar of the main window (index.css : #title_bar).
+   Shown only while floating. */
+#dock_float_bar {
+	flex: 0 0 auto;
+	display: none;
+	align-items: stretch;
+	height: 28px;
+	background: var(--title-bg);
+	color: var(--title-fg);
+	white-space: nowrap;
+	cursor: default;
+}
+body.dock-floating #dock_float_bar {
+	display: flex;
+}
+/* title : shaded like the menu bar, with the rounded diagonal edge */
+#dock_float_title {
+	position: relative;
+	flex: 0 1 auto;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	padding: 0 8px 0 10px;
+	margin-right: 32px;
+	background: var(--frame-bg);
+}
+#dock_float_title::after {
+	content: '';
+	position: absolute;
+	left: 100%;
+	top: 0;
+	width: 32px;
+	height: 100%;
+	background: var(--frame-bg);	/* the shape is a mask */
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 32' preserveAspectRatio='none'%3E%3Cpath d='M0,0 A12,12 0 0 1 9.6,4.8 L26.4,27.2 A12,12 0 0 0 36,32 L0,32 Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+#dock_float_text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", sans-serif;
+	font-size: 12px;
+}
+/* window buttons : maximize, close */
+#dock_float_maximize, #dock_float_close {
+	flex: 0 0 36px;
+	border: 0;
+	background: transparent;
+	color: var(--title-fg);
+	font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+	font-size: 10px;
+}
+#dock_float_maximize {
+	margin-left: auto;
+}
+#dock_float_maximize:hover {
+	background: var(--hover);
+}
+#dock_float_close:hover {
+	background: #c42b1c;
+	color: #fff;
+}
+/* Resize grips of the floating window : invisible, along the edges of the page (the native border is 1px only) */
+.dock-float-grip {
+	display: none;
+	position: fixed;
+	z-index: 2000;
+}
+body.dock-floating .dock-float-grip {
+	display: block;
+}
+body.dock-maximized .dock-float-grip {
+	display: none;
+}
+.dock-float-grip[data-edge="top"]         { left: 0; right: 0; top: 0; height: 4px; cursor: ns-resize; }
+.dock-float-grip[data-edge="bottom"]      { left: 0; right: 0; bottom: 0; height: 4px; cursor: ns-resize; }
+.dock-float-grip[data-edge="left"]        { top: 0; bottom: 0; left: 0; width: 4px; cursor: ew-resize; }
+.dock-float-grip[data-edge="right"]       { top: 0; bottom: 0; right: 0; width: 4px; cursor: ew-resize; }
+.dock-float-grip[data-edge="topleft"]     { left: 0; top: 0; width: 10px; height: 10px; cursor: nwse-resize; }
+.dock-float-grip[data-edge="topright"]    { right: 0; top: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+.dock-float-grip[data-edge="bottomleft"]  { left: 0; bottom: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+.dock-float-grip[data-edge="bottomright"] { right: 0; bottom: 0; width: 10px; height: 10px; cursor: nwse-resize; }
+
+/* the title bar of the floating window ends with a line, like the tab bar */
+body.dock-floating #dock_content {
+	border-top: 1px solid var(--border);
+}
+#dock_tabs {
+	flex: 1 1 auto;
+	display: flex;
+	align-items: flex-end;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.dock-tab {
+	position: relative;
+	flex: 0 1 auto;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	max-width: 220px;
+	height: 23px;
+	padding: 0 0 0 12px;
+	color: var(--tab-fg);
+	border-radius: 4px 4px 0 0;
+	transition: background-color 0.12s;
+}
+.dock-tab:not(:has(.dock-tab-close)):not(:has(.dock-tab-busy)) {
+	padding-right: 12px;
+}
+/* the close button of an inactive tab only keeps its place */
+.dock-tab:not(.active) .dock-tab-close {
+	visibility: hidden;
+}
+.dock-tab:not(.active):hover {
+	background: var(--hover-weak);
+	border-radius: 4px;
+	height: 20px;
+	margin-bottom: 3px;
+	clip-path: inset(0 3px round 4px);
+}
+/* thin separator between the inactive tabs */
+.dock-tab:not(.active) + .dock-tab:not(.active)::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 6px;
+	bottom: 6px;
+	border-left: 1px solid var(--separator);
+}
+.dock-tab:not(.active):hover::before, .dock-tab:not(.active):hover + .dock-tab::before {
+	display: none;
+}
+.dock-tab.active {
+	background: var(--panel-bg);
+	color: var(--title-fg);
+}
+/* concave corners at the bottom of the active tab */
+.dock-tab.active::before, .dock-tab.active::after {
+	content: '';
+	position: absolute;
+	bottom: 0;
+	width: 4px;
+	height: 4px;
+}
+.dock-tab.active::before {
+	left: -4px;
+	background: radial-gradient(circle at 0 0, transparent 3.5px, var(--panel-bg) 4px);
+}
+/* right edge of the active tab : diagonal with rounded ends, like the title of the title bar (index.css : #title_area).
+   It lies over the left padding of the next tab, so the tabs keep their places. */
+.dock-tab.active {
+	border-top-right-radius: 0;
+	z-index: 1;
+}
+.dock-tab.active::after {
+	left: calc(100% - 1px);	/* 1px over the tab : no seam at a display scale like 125% */
+	top: 0;
+	width: 15px;
+	height: 100%;
+	background: var(--panel-bg);	/* the shape is a mask */
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 32' preserveAspectRatio='none'%3E%3Cpath d='M0,0 A12,12 0 0 1 9.6,4.8 L26.4,27.2 A12,12 0 0 0 36,32 L0,32 Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+/* icon of the panel in front of its title (DockPanel::SetTitleIcon) */
+.dock-tab-icon, #dock_float_icon {
+	flex: 0 0 auto;
+	margin-right: 5px;
+	font-size: 11px;
+	color: var(--tab-fg);
+}
+.dock-tab.active .dock-tab-icon, #dock_float_icon {
+	color: var(--accent);
+}
+/* Running icon of a busy panel (DockPanel::SetBusy) :
+   a ring with a gap, drawn by a round border. It turns exactly around its center.
+   (a font icon is not centered in its box, so it wobbles while turning) */
+.dock-tab-busy {
+	flex: 0 0 auto;
+	display: block;
+	box-sizing: border-box;
+	width: 11px;
+	height: 11px;
+	margin-left: 8.5px;
+	margin-right: 3.5px;
+	border: 2px solid var(--accent);
+	border-right-color: transparent;
+	border-radius: 50%;
+	animation: dock_busy_spin 0.9s linear infinite;
+}
+@keyframes dock_busy_spin {
+	from { transform: rotate(0deg); }
+	to   { transform: rotate(360deg); }
+}
+.dock-tab-title {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.dock-tab-close {
+	flex: 0 0 18px;
+	width: 18px;
+	height: 17px;
+	margin-left: 5px;
+	border-radius: 4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+	font-size: 8px;
+	line-height: 1;
+	color: var(--icon);
+}
+.dock-tab-close:hover {
+	background-color: var(--hover);
+}
+
+/* Pin button at the right end of the header (tool panels docked to an edge) :
+   auto hide - the group collapses to a bar on its edge. Laid down while the group is in auto hide (flown out). */
+#dock_pin {
+	flex: 0 0 18px;
+	align-self: center;
+	width: 18px;
+	height: 18px;
+	margin-left: 4px;
+	border-radius: 4px;
+	/* push pin (16 x 16) : shaded head, the needle stuck into the surface */
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3ClinearGradient id='h' x1='0' x2='1' y1='0' y2='0'%3E%3Cstop offset='0' stop-color='%23adb5bd'/%3E%3Cstop offset='.3' stop-color='%23ffffff'/%3E%3Cstop offset='.6' stop-color='%23ced4da'/%3E%3Cstop offset='1' stop-color='%23868e96'/%3E%3C/linearGradient%3E%3ClinearGradient id='n' x1='0' x2='1' y1='0' y2='0'%3E%3Cstop offset='0' stop-color='%23adb5bd'/%3E%3Cstop offset='1' stop-color='%235c6470'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse cx='8' cy='13.4' rx='2.7' ry='.9' fill='%23000' fill-opacity='.6' stroke='%23adb5bd' stroke-opacity='.7' stroke-width='.45'/%3E%3Cpath fill='url(%23n)' d='M6.8 9.5h2.4l-.45 3.9h-1.5z'/%3E%3Cpath fill='url(%23h)' stroke='%235c6470' stroke-width='.6' stroke-linejoin='round' d='M5 1.3h6a.8.8 0 0 1 .8.8v.6a.8.8 0 0 1-.8.8h-.7l.5 3.6c1.3.5 2.2 1.300 2.200 2.200v.3a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-.3c0-.9.9-1.700 2.200-2.200l.5-3.600H5a.8.8 0 0 1-.8-.8v-.6a.8.8 0 0 1 .8-.8z'/%3E%3C/svg%3E") center / 12.8px 12.8px no-repeat;	/* 80% of 16px */
+	opacity: 0.9;
+}
+#dock_pin:hover {
+	background-color: var(--hover);
+}
+/* not pinned (auto hide) : laid down, with the whole pointed needle.
+   (pinned, above : the needle is stuck in - short, with a flat end, in a dark hole with a gray rim.
+   The rim is what is seen on the dark background) */
+#dock_pin.unpinned {
+	transform: rotate(90deg);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3ClinearGradient id='h' x1='0' x2='1' y1='0' y2='0'%3E%3Cstop offset='0' stop-color='%23adb5bd'/%3E%3Cstop offset='.3' stop-color='%23ffffff'/%3E%3Cstop offset='.6' stop-color='%23ced4da'/%3E%3Cstop offset='1' stop-color='%23868e96'/%3E%3C/linearGradient%3E%3ClinearGradient id='n' x1='0' x2='1' y1='0' y2='0'%3E%3Cstop offset='0' stop-color='%23adb5bd'/%3E%3Cstop offset='1' stop-color='%235c6470'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23n)' d='M6.8 9.5h2.4L8 15.6z'/%3E%3Cpath fill='url(%23h)' stroke='%235c6470' stroke-width='.6' stroke-linejoin='round' d='M5 1.3h6a.8.8 0 0 1 .8.8v.6a.8.8 0 0 1-.8.8h-.7l.5 3.6c1.3.5 2.2 1.300 2.200 2.200v.3a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-.3c0-.9.9-1.700 2.200-2.200l.5-3.600H5a.8.8 0 0 1-.8-.8v-.6a.8.8 0 0 1 .8-.8z'/%3E%3C/svg%3E");
+}
+
+/* Bar of an auto hide group : the window is as thin as this bar, which covers the page.
+   left / right : the titles are written from the top to the bottom. */
+#dock_autohide {
+	display: none;
+	position: fixed;
+	left: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 3000;
+	box-sizing: border-box;
+	padding: 0 6px;
+	background: var(--header-bg);
+	color: var(--tab-fg);
+	overflow: hidden;
+	cursor: default;
+}
+body.dock-collapsed #dock_autohide {
+	display: flex;
+	align-items: stretch;
+}
+body[data-dock-side="left"] #dock_autohide, body[data-dock-side="right"] #dock_autohide {
+	flex-direction: column;
+	padding: 6px 0;
+}
+.dock-bar-tab {
+	position: relative;
+	flex: 0 1 auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	min-height: 0;
+	padding: 0 10px;
+	white-space: nowrap;
+}
+body[data-dock-side="left"] .dock-bar-tab, body[data-dock-side="right"] .dock-bar-tab {
+	writing-mode: vertical-rl;
+	padding: 10px 0;
+}
+/* hover : rounded background with a gap to the edges of the bar */
+.dock-bar-tab:hover {
+	color: var(--title-fg);
+}
+.dock-bar-tab:hover::before {
+	content: '';
+	position: absolute;
+	left: 2px;
+	top: 2px;
+	right: 2px;
+	bottom: 2px;
+	border-radius: 4px;
+	background: var(--hover-weak);
+}
+/* thin separator between the titles */
+.dock-bar-tab + .dock-bar-tab::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 6px;
+	bottom: 6px;
+	border-left: 1px solid var(--separator);
+}
+body[data-dock-side="left"] .dock-bar-tab + .dock-bar-tab::after, body[data-dock-side="right"] .dock-bar-tab + .dock-bar-tab::after {
+	left: 6px;
+	right: 6px;
+	top: 0;
+	bottom: auto;
+	border-left: 0;
+	border-top: 1px solid var(--separator);
+}
+.dock-bar-icon {
+	flex: 0 0 auto;
+	writing-mode: horizontal-tb;
+	margin: 0 5px 0 0;
+	font-size: 11px;
+	color: var(--accent);
+}
+body[data-dock-side="left"] .dock-bar-icon, body[data-dock-side="right"] .dock-bar-icon {
+	margin: 0 0 5px 0;
+}
+.dock-bar-title {
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.dock-bar-tab .dock-tab-busy {
+	margin: 0 0 0 6px;
+}
+body[data-dock-side="left"] .dock-bar-tab .dock-tab-busy, body[data-dock-side="right"] .dock-bar-tab .dock-tab-busy {
+	margin: 6px 0 0 0;
+}
+
+#dock_content {
+	flex: 1 1 auto;
+	overflow: auto;
+	padding: 6px 8px;
+}
+#dock_content p, #dock_content td, #dock_content .selectable {
+	user-select: text;
+}

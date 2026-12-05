@@ -1,0 +1,122 @@
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>
+	<link rel="stylesheet" type="text/css" href="theme.css">
+	<script src="theme.js"></script>
+	<script src="dist/jquery/jquery-3.6.0.min.js"></script>
+	<link href="dist/bootstrap/bootstrap.min.css" rel="stylesheet"/>
+	<link href="dist/fontawesome/css/all.min.css" rel="stylesheet"/>
+	<link rel="stylesheet" type="text/css" href="dock_panel.css">
+	<script src="dock_panel.js"></script>
+	<title>Document</title>
+	<style>
+		/* the page of the document fills the window, below the tab of the docking windows */
+		#dock_content {
+			display: flex;
+			padding: 0;
+			overflow: hidden;
+		}
+		#doc_frame {
+			flex: 1 1 auto;
+			width: 100%;
+			height: 100%;
+			border: 0;
+			background: #fff;	/* a plain page without a background color is written for a white one */
+		}
+	</style>
+</head>
+<!--
+	Frame page of a document (Document.cpp) : the window of every document shows this page.
+	  - the tab of the docking windows is drawn by dock_panel.js, as in the panels.
+	  - the page of the document itself is shown in the <iframe> : a plain html file of the folder of the document,
+	    which the server of the pages gives with the address '/~doc/<number>/<file>'.
+	The page of the document does not know about this frame :
+	  - a function which C++ bound (Document::Bind) is called in it as a function of its own. (see Document.cpp)
+	  - a script of C++ (Document::CallJScript) is run in it by DocFrameEval().
+-->
+<body>
+	<div id="dock_content">
+		<iframe id="doc_frame"></iframe>
+	</div>
+	<script>
+		// called from C++ (Document)
+		//   DocFrameSetPage(url)  : show the page of the document ('' : none)
+		//   DocFrameEval(script)  : run a script in the page of the document (kept until the page is loaded)
+		//   DocFrameBind(name)    : a function is bound after the page is loaded : define it in the page
+		// to C++
+		//   window.DocFramePage() : this frame page is loaded -> the address of the page of the document
+		//   window.DocFramePageReady() : the page of the document is loaded in the frame, told once (Document::OnReady)
+		//   window.DocBeforeNavigate(url) : a link is clicked in the page -> the address to go ('' : don't go)
+		//   window.DocCompleteNavigate(url) : a page is loaded in the frame
+		var DocFrame       = document.getElementById('doc_frame');
+		var DocFrameLoaded = false;		// the page of the document is loaded
+		var DocFrameQueue  = [];		// scripts to run when it is loaded
+		var DocFrameReadyDone = false;	// DocFramePageReady() is called
+
+		function DocFrameRun(script) {
+			try {
+				DocFrame.contentWindow.eval(script);
+			} catch (e) {
+				console.error(e);	// an error of the script, or a page of another site (it can't be reached)
+			}
+		}
+
+		function DocFrameSetPage(url) {
+			DocFrameLoaded = false;
+			DocFrame.src   = url || 'about:blank';
+		}
+
+		function DocFrameEval(script) {
+			if (DocFrameLoaded) DocFrameRun(script); else DocFrameQueue.push(script);
+		}
+
+		function DocFrameBind(name) {
+			if (!DocFrameLoaded) return;	// (a page which is loaded later has every bound function from its start)
+			try {
+				var page = DocFrame.contentWindow;
+				if (page.__webview__ && !page.hasOwnProperty(name)) page.__webview__.onBind(name);
+			} catch (e) {}
+		}
+
+		DocFrame.addEventListener('load', function () {
+			if (!DocFrame.getAttribute('src') || DocFrame.getAttribute('src') === 'about:blank') return;	// (no page)
+			DocFrameLoaded = true;
+			DocFrameTheme();
+			var queue = DocFrameQueue;
+			DocFrameQueue = [];
+			queue.forEach(DocFrameRun);
+			if (!DocFrameReadyDone) {
+				DocFrameReadyDone = true;
+				if (window.DocFramePageReady) window.DocFramePageReady();
+			}
+		});
+
+		// A link is clicked in the page of the document (or in a frame of it) : C++ is asked, and the frame goes to the answer.
+		window.addEventListener('message', function (e) {
+			if (e.data && typeof e.data.doc_complete === 'string') {	// a page is loaded in the frame
+				if (e.source === DocFrame.contentWindow && window.DocCompleteNavigate) window.DocCompleteNavigate(e.data.doc_complete);
+				return;
+			}
+			if (!e.data || typeof e.data.doc_navigate !== 'string' || !window.DocBeforeNavigate) return;
+			var source = e.source;
+			window.DocBeforeNavigate(e.data.doc_navigate).then(function (url) {
+				if (url && source) source.postMessage({doc_navigate_to: url}, '*');
+			});
+		});
+
+		// The theme is told to the page of the document, when it has 'window.OnThemeChanged(theme)' : 'light' or 'dark'.
+		function DocFrameTheme() {
+			try {
+				var page = DocFrame.contentWindow;
+				if (DocFrameLoaded && typeof page.OnThemeChanged === 'function') page.OnThemeChanged(window.Theme);
+			} catch (e) {}
+		}
+		window.addEventListener('themechange', DocFrameTheme);
+
+		$(document).ready(function () {
+			if (window.DocFramePage) window.DocFramePage().then(function (url) { if (url) DocFrameSetPage(url); });
+		});
+	</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>
+	<link href="dist/fontawesome/css/all.min.css" rel="stylesheet"/>
+	<link rel="stylesheet" type="text/css" href="theme.css">
+	<script src="theme.js"></script>
+	<title>Balloon</title>
+	<style>
+		/* Balloon tip : a popup window of DockManager (ShowBalloon), which has the shape of the balloon.
+		   The background of the page is the outline, the box and the arrow are drawn 1 pixel inside of it.
+		   '#frame' has the size which is told to C++ : the outline does not depend on the size of the window itself.
+		   (position and height of the arrow : BALLOON_ARROW_X, BALLOON_ARROW_H of DockManager.cpp) */
+		* {
+			box-sizing: border-box;
+			user-select: none;
+			font-family: "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", sans-serif;
+			font-size: 13px;
+		}
+		html, body {
+			height: 100%;
+			margin: 0;
+			overflow: hidden;
+			background: var(--border-strong);
+			cursor: default;
+		}
+		#frame {
+			position: absolute;
+			left: 0;
+			top: 0;
+		}
+		#box {
+			position: absolute;
+			left: 1px;
+			top: 9px;
+			right: 1px;
+			bottom: 1px;
+			border-radius: 5px;		/* (the window : 6px, BALLOON_RADIUS of DockManager.cpp) */
+			background: var(--menu-bg);
+		}
+		/* the inside of the arrow : the window is 1 pixel larger on each side of it, which is its outline */
+		#arrow {
+			position: absolute;
+			left: 16px;		/* 24 - 8 */
+			top: 1px;
+			width: 0;
+			height: 0;
+			border-left: 8px solid transparent;
+			border-right: 8px solid transparent;
+			border-bottom: 8px solid var(--menu-bg);
+		}
+		#text {
+			position: absolute;
+			left: 1px;
+			top: 9px;
+			width: max-content;
+			max-width: 420px;
+			padding: 7px 12px 8px 12px;
+			color: var(--text);
+			white-space: pre-line;
+		}
+		#text i {	/* icon of Font Awesome */
+			color: var(--accent);
+		}
+	</style>
+</head>
+<body>
+	<div id="frame">
+		<div id="box"></div>
+		<div id="arrow"></div>
+		<div id="text"></div>
+	</div>
+	<script>
+		// C++ -> page : BalloonSet(text)
+		//               text : html. An icon of Font Awesome can be used, e.g. '<i class="fa-solid fa-hammer"></i> text'
+		// page -> C++ : window.BalloonReady(width, height) : size of the balloon for the text (css pixels)
+		//               window.PopupHide() : a click on the balloon closes it
+		var balloon_size = '';
+		function BalloonMeasure() {
+			var rect   = document.getElementById('text').getBoundingClientRect();
+			var width  = Math.ceil(rect.width) + 2, height = Math.ceil(rect.height) + 10;
+			if (balloon_size === width + 'x' + height) return;
+			balloon_size = width + 'x' + height;
+			var frame  = document.getElementById('frame');
+			frame.style.width  = width + 'px';
+			frame.style.height = height + 'px';
+			if (window.BalloonReady) window.BalloonReady(width, height);
+		}
+		function BalloonSet(text) {
+			document.getElementById('text').innerHTML = text || '';
+			balloon_size = '';
+			BalloonMeasure();
+			// (the font of the icons may be loaded just now : the size is told again when it is changed)
+			if (document.fonts && document.fonts.ready) document.fonts.ready.then(BalloonMeasure);
+		}
+		window.addEventListener('mousedown', function (e) {
+			e.preventDefault();
+			if (window.PopupHide) window.PopupHide();
+		});
+	</script>
+</body>
+</html>

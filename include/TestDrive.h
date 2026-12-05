@@ -2,22 +2,22 @@
 // Copyright (c) 2013 ~ 2023. HyungKi Jeong(clonextop@gmail.com)
 // Freely available under the terms of the 3-Clause BSD License
 // (https://opensource.org/licenses/BSD-3-Clause)
-// 
+//
 // Redistribution and use in source and binary forms,
 // with or without modification, are permitted provided
 // that the following conditions are met:
-// 
+//
 // 1. Redistributions of source code must retain the above copyright notice,
 //    this list of conditions and the following disclaimer.
-// 
+//
 // 2. Redistributions in binary form must reproduce the above copyright notice,
 //    this list of conditions and the following disclaimer in the documentation
 //    and/or other materials provided with the distribution.
-// 
+//
 // 3. Neither the name of the copyright holder nor the names of its contributors
 //    may be used to endorse or promote products derived from this software
 //    without specific prior written permission.
-// 
+//
 // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
 // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
 // THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
@@ -29,351 +29,59 @@
 // STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
 // ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
 // OF SUCH DAMAGE.
-// 
+//
 // Title : TestDrive system
 // Rev.  : 4/12/2023 Wed (clonextop@gmail.com)
 //================================================================================
 #ifndef __TESTDRIVE_H__
 #define __TESTDRIVE_H__
+#include ".TestDrive_version.inl"
+#include "UtilFramework.h"
 
-#define WIN32_LEAN_AND_MEAN
-#include <ObjBase.h>
-#include "TestDriveVersion.h"
-
-#ifndef TESTDRIVE_ENTRY
-#include <tchar.h>
-#include <cstdint>
-#include "stdstring.h"
-#define CString		CStdString
-#define CStringA	CStdStringA
-#define CStringW	CStdStringW
-#endif//TESTDRIVE_ENTRY
-
-#define	REDIRECT_ARGUMENT(n)			(0xFEED0000|(n))
+#define REDIRECT_ARGUMENT(n) (0xFEED0000 | (n))
+#define testdrive_interface	 struct
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-// Semaphore
-interface ITDSemaphore{
-	STDMETHOD_(int, Down)(void) PURE;
-	STDMETHOD_(int, Up)(void) PURE;
-	STDMETHOD_(void, Release)(void) PURE;
+testdrive_interface ITDPropertyItem
+{
+	virtual const string &ID(void) const			   = 0;
+	virtual const string &Group(void) const			   = 0;
+	virtual const string &Value(void) const			   = 0;
+	virtual void		  SetValue(const char *sValue) = 0;
+	virtual void		  Enable(bool bEnable = true)  = 0;
+	virtual void		  Show(bool bShow = true)	   = 0;
+	virtual bool		  IsShown(void) const		   = 0;
 };
 
-// Object Layout Interface
-interface ITDLayout{
-	STDMETHOD_(void, SetPosition)(int x, int y) PURE;
-	STDMETHOD_(void, SetSize)(int width, int height) PURE;
-	STDMETHOD_(void, Move)(int x, int y) PURE;
-	STDMETHOD_(void, SetRect)(const RECT* pRc) PURE;
-	STDMETHOD_(void, GetRect)(RECT* pRc) PURE;
-	STDMETHOD_(int, GetX)(void) PURE;
-	STDMETHOD_(int, GetY)(void) PURE;
-	STDMETHOD_(int, GetWidth)(void) PURE;
-	STDMETHOD_(int, GetHeight)(void) PURE;
-	STDMETHOD_(void, SetX)(int x) PURE;
-	STDMETHOD_(void, SetY)(int y) PURE;
-	STDMETHOD_(void, SetWidth)(int iWidth) PURE;
-	STDMETHOD_(void, SetHeight)(int iHeight) PURE;
-};
-
-typedef enum{
-	TDOBJECT_BUFFER,
-	TDOBJECT_CHART,
-	TDOBJECT_REPORT,
-	TDOBJECT_BUTTON,
-	TDOBJECT_HTML,
-	TDOBJECT_NONE		= -1
-}OBJECT_TYPE;
-
-// TestDrive Object Interface
-interface ITDObject{
-	// get window layout interface
-	STDMETHOD_(ITDLayout*, GetLayout)(void) PURE;
-	STDMETHOD_(void, UpdateLayout)(void) PURE;
-	STDMETHOD_(OBJECT_TYPE, GetType)(void) PURE;
-	STDMETHOD_(void, SetName)(LPCTSTR lpszName) PURE;
-	STDMETHOD_(void, SetEnable)(BOOL bEnable = TRUE) PURE;
-	STDMETHOD_(void, Show)(BOOL bEnable = TRUE) PURE;
-	STDMETHOD_(BOOL, IsVisible)(void) PURE;
-	STDMETHOD_(void, Release)(void) PURE;
-};
-
-// Buffer interface
-interface ITDBufferManager{
-	STDMETHOD_(void, OnBufferClick)(DWORD dwID) {};											// set buffer click
-	STDMETHOD_(void, OnBufferMouseEvent)(DWORD dwID, DWORD x, DWORD y, DWORD dwFlag) {};	// mouse event, dwFlag(0:none, 0x1:left, 0x2:right, 0x4:on zoom, 0x8:context menu, 0x80000000:pushed)
-	STDMETHOD_(BOOL, OnBufferBeforeFileOpen)(DWORD dwID, LPCTSTR sFilename, DWORD dwWidth, DWORD dwHeight) {return TRUE;};	// when file open 'LoadImage' function's called. if you returned false, image will not open. 
-};
-
-typedef struct{
-	int		x;
-	int		y;
-}ITDPoint;
-
-typedef struct{
-	float	x;
-	float	y;
-}ITDPointf;
-
-typedef enum{
-	ITDDashStyleSolid,          // 0
-	ITDDashStyleDash,           // 1
-	ITDDashStyleDot,            // 2
-	ITDDashStyleDashDot,        // 3
-	ITDDashStyleDashDotDot,     // 4
-	ITDDashStyleCustom          // 5
-}ITDDashStyle;
-
-typedef enum{
-	ITDDashCapFlat             = 0,
-	ITDDashCapRound            = 2,
-	ITDDashCapTriangle         = 3
-}ITDDashCap;
-
-typedef enum{
-	COLORTYPE_ALPHA,			// A8
-	COLORTYPE_LUMINANCE,		// L8
-	COLORTYPE_LUMINANCE_ALPHA,	// L8A8
-	COLORTYPE_RGB_565,			// R5G6B5
-	COLORTYPE_RGBA_4444,		// R4G4B4A4
-	COLORTYPE_RGBA_5551,		// R5G5B5A1
-	COLORTYPE_RGB_888,			// R8G8B8
-	COLORTYPE_ABGR_8888,		// A8B8G8R8
-	COLORTYPE_RGBA_8888,		// R8G8B8A8
-	COLORTYPE_ARGB_8888,		// A8R8G8B8
+typedef enum {
+	COLORTYPE_ALPHA,		   // A8
+	COLORTYPE_LUMINANCE,	   // L8
+	COLORTYPE_LUMINANCE_ALPHA, // L8A8
+	COLORTYPE_RGB_565,		   // R5G6B5
+	COLORTYPE_RGBA_4444,	   // R4G4B4A4
+	COLORTYPE_RGBA_5551,	   // R5G5B5A1
+	COLORTYPE_RGB_888,		   // R8G8B8
+	COLORTYPE_ABGR_8888,	   // A8B8G8R8
+	COLORTYPE_RGBA_8888,	   // R8G8B8A8
+	COLORTYPE_ARGB_8888,	   // A8R8G8B8
 	COLORTYPE_SIZE
-}COLORFORMAT;
+} COLORFORMAT;
 
-typedef enum{
-	IMAGETYPE_PNG,				// *.png
-	IMAGETYPE_JPG,				// *.jpg
-	IMAGETYPE_TIFF,				// *.tiff
-	IMAGETYPE_BMP,				// *.bmp
-	IMAGETYPE_GIF,				// *.gif
-	IMAGETYPE_AUTO				// auto check
-}IMAGETYPE;
-
-typedef enum{
-	BUFFER_INTERFACE_ZOOM,
-	BUFFER_INTERFACE_ANTIALIASING,
-	BUFFER_INTERFACE_LINK,
-	BUFFER_INTERFACE_EVENT,
-	BUFFER_INTERFACE_LOAD_FROM_FILE,
-	BUFFER_INTERFACE_OUTLINE,
-	BUFFER_INTERFACE_AUTOFIT,
-}BUFFER_INTERFACE;
-
-interface ITDBuffer{
-	// get common interface object
-	STDMETHOD_(ITDObject*, GetObject)(void) PURE;
-	STDMETHOD_(void, SetManager)(ITDBufferManager* pManager, DWORD dwID = 0) PURE;	// set control manager 
-	STDMETHOD_(BOOL, Create)(DWORD dwWidth, DWORD dwHeight, COLORFORMAT Type = COLORTYPE_ABGR_8888) PURE;
-	STDMETHOD_(BOOL, CreateFromFile)(LPCTSTR sFilename, COLORFORMAT Type = COLORTYPE_ABGR_8888) PURE;
-	STDMETHOD_(BOOL, LoadImage)(LPCTSTR sFilename) PURE;
-	STDMETHOD_(BOOL, CopyToMemory)(BYTE* pMEM, DWORD dwByteStride = 0) PURE;
-	STDMETHOD_(BOOL, CopyFromMemory)(const BYTE* pMEM, DWORD dwByteStride = 0, BOOL bReverse = FALSE) PURE;
-	STDMETHOD_(BOOL, CopyFromBuffer)(ITDBuffer* pBuffer, int x = 0, int y = 0, int sx = 0, int sy = 0, int width = 0, int height = 0, int dwidth = 0, int dheight = 0) PURE;
-	STDMETHOD_(BOOL, SaveToFile)(LPCTSTR sFilename, IMAGETYPE Type = IMAGETYPE_AUTO, BOOL bStoreAlpha = FALSE) PURE;
-	STDMETHOD_(void, ReleaseAll)(void) PURE;
-	STDMETHOD_(BOOL, Compare)(ITDBuffer* pBuffer) PURE;
-	STDMETHOD_(BOOL, IsInitialize)(void) PURE;
-	STDMETHOD_(BOOL, IsExistAlphaChanel)(void) PURE;
-	STDMETHOD_(void, Present)(BOOL bImmediate = TRUE) PURE;
-	STDMETHOD_(LPVOID, GetPointer)(void) PURE;
-	STDMETHOD_(COLORFORMAT, ColorFormat)(void) PURE;
-	STDMETHOD_(DWORD, GetBytesStride)(void) PURE;
-	STDMETHOD_(DWORD, ColorBitCount)(void) PURE;
-	STDMETHOD_(DWORD, Width)(void) PURE;
-	STDMETHOD_(DWORD, Height)(void) PURE;
-	STDMETHOD_(void, GetRect)(RECT* pRect) PURE;
-	STDMETHOD_(BOOL, IsAntialiasing)(void) PURE;
-	STDMETHOD_(BOOL, OpenDialog)(void) PURE;
-	STDMETHOD_(BOOL, SaveDialog)(void) PURE;
-	STDMETHOD_(BOOL, CheckPSNR)(ITDBuffer* pCmpBuffer, double &dPSNR, BOOL &bSame, BOOL bCompareAlpha = FALSE) PURE;
-	STDMETHOD_(BOOL, SetViewLink)(ITDBuffer* pBuffer) PURE;
-	STDMETHOD_(void, SetEnable)(BUFFER_INTERFACE id, BOOL bEnable = TRUE) PURE;
-	STDMETHOD_(void, GetDrawRect)(RECT* pRect) PURE;
-	STDMETHOD_(void, SetDrawRect)(const RECT* pRect) PURE;
-	STDMETHOD_(HDC, GetDC)(void) PURE;
-	// gdi+ : To use this functions, buffer must be valid.
-	STDMETHOD_(void, SetPenColor)(BYTE r, BYTE g, BYTE b, BYTE a = 255) PURE;
-	STDMETHOD_(void, SetPenDashStyle)(ITDDashStyle style) PURE;
-	STDMETHOD_(void, SetPenDashOffset)(float offset) PURE;
-	STDMETHOD_(void, SetPenDashCap)(ITDDashCap cap) PURE;
-	STDMETHOD_(void, SetPenWidth)(float width) PURE;
-	STDMETHOD_(void, SetBrushSolidColor)(BYTE r, BYTE g, BYTE b, BYTE a = 255) PURE;
-	STDMETHOD_(void, SetSmoothModeHighQuality)(BOOL bEnable = TRUE) PURE;
-	STDMETHOD_(void, UseAlphaChannel)(BOOL bUse = TRUE) PURE;
-	STDMETHOD_(void, DrawLine)(float x, float y, float ex, float ey) PURE;
-	STDMETHOD_(void, DrawLine)(ITDPoint* pStart, ITDPoint* pEnd) PURE;
-	STDMETHOD_(void, DrawLinef)(ITDPointf* pStart, ITDPointf* pEnd) PURE;
-	STDMETHOD_(void, DrawLines)(ITDPoint* pPoints, DWORD dwCount) PURE;
-	STDMETHOD_(void, DrawLinesf)(ITDPointf* pPoints, DWORD dwCount) PURE;
-	STDMETHOD_(void, DrawRectangle)(float x, float y, float width, float height) PURE;
-	STDMETHOD_(void, FillRectangle)(float x, float y, float width, float height) PURE;
-	STDMETHOD_(void, DrawEllipse)(float x, float y, float width, float height) PURE;
-	STDMETHOD_(void, FillEllipse)(float x, float y, float width, float height) PURE;
-	STDMETHOD_(void, DrawBezier)(ITDPoint* pPt1, ITDPoint* pPt2, ITDPoint* pPt3, ITDPoint* pPt4) PURE;
-	STDMETHOD_(void, DrawBezierf)(ITDPointf* pPt1, ITDPointf* pPt2, ITDPointf* pPt3, ITDPointf* pPt4) PURE;
-	STDMETHOD_(void, DrawBeziers)(ITDPoint* pPoints, DWORD dwCount) PURE;
-	STDMETHOD_(void, DrawBeziersf)(ITDPointf* pPoints, DWORD dwCount) PURE;
-	STDMETHOD_(void, DrawPolygon)(ITDPoint* pPoints, DWORD dwCount) PURE;
-	STDMETHOD_(void, DrawPolygonf)(ITDPointf* pPoints, DWORD dwCount) PURE;
-	STDMETHOD_(void, FillPolygon)(ITDPoint* pPoints, DWORD dwCount) PURE;
-	STDMETHOD_(void, FillPolygonf)(ITDPointf* pPoints, DWORD dwCount) PURE;
-
-};
-
-// Button interface
-interface ITDReportManager{
-	STDMETHOD_(void, OnReportLink)(DWORD dwID, LPCTSTR lpszString, long cpMin, long cpMax) {};		// On link
-};
-
-// Report interface
-typedef enum{
-	TEXT_STYLE_BOLD			= 0x0001,
-	TEXT_STYLE_ITALIC		= 0x0002,
-	TEXT_STYLE_UNDERLINE	= 0x0004,
-	TEXT_STYLE_STRIKEOUT	= 0x0008,
-	TEXT_STYLE_PROTECTED	= 0x0010,
-}TEXT_STYLE;
-
-typedef enum{
-	TEXT_ALIGN_LEFT		= 1,
-	TEXT_ALIGN_RIGHT,
-	TEXT_ALIGN_CENTER,
-}TEXT_ALIGN;
-
-interface ITDReport{
-	STDMETHOD_(ITDObject*, GetObject)(void) PURE;			// get common interface object
-	STDMETHOD_(void, SetManager)(ITDReportManager* pManager, DWORD dwID = 0) PURE;	// set control manager
-	STDMETHOD_(BOOL, Open)(LPCTSTR lpszFileName, BOOL bAutoUpdate = FALSE) PURE;	// open *.rtf file
-	STDMETHOD_(BOOL, Save)(LPCTSTR lpszFileName) PURE;		// save to *.rtf file
-	STDMETHOD_(void, Clear)(BOOL bClose = FALSE) PURE;		// clear text. bClose(close opened rtf file.)
-	STDMETHOD_(void, AppendText)(LPCTSTR lpszFormat, ...) PURE;			// append text to richedit
-	STDMETHOD_(void, SetText)(LPCTSTR lpszFormat, ...) PURE;			// set text to richedit
-	STDMETHOD_(void, ReplaceText)(long nStartChar, long nEndChar, LPCTSTR lpszFormat, ...) PURE;		// replace text
-	STDMETHOD_(int, GetLineCount)(void) PURE;							// get line count
-	STDMETHOD_(void, SetBackgroundColor)(COLORREF crBasckColor) PURE;	// set background color
-	STDMETHOD_(BOOL, GetText)(LPTSTR lpszBuffer, DWORD dwSize, long nStartChar = 0, long nEndChar = -1) PURE;	// get selection string
-	STDMETHOD_(void, SetStyle)(DWORD dwAdd, DWORD dwRemove =0) PURE;		// set char format effects enable (refer. SEL_BOOLIAN for dwAdd & dwRemove)
-	STDMETHOD_(void, SetColor)(COLORREF crTextColor) PURE;			// set selection text color
-	STDMETHOD_(void, SetFont)(LPCTSTR sFontName) PURE;				// set selection text font
-	STDMETHOD_(void, SetOffset)(LONG yOffset) PURE;					// Character height, in twips (1/1440 of an inch or 1/20 of a printer's point).
-	STDMETHOD_(void, SetHeight)(LONG yHeight) PURE;					// Character offset, in twips, from the baseline. If the value of this member is positive, the character is a superscript; if it is negative, the character is a subscript.
-	STDMETHOD_(void, SetAlign)(TEXT_ALIGN align) PURE;					// set text alignment
-	STDMETHOD_(void, SetLink)(LPCTSTR sLink = NULL) PURE;				// set link
-	STDMETHOD_(void, ShowScrollBar)(BOOL bShow) PURE;					// show scroll bar
-	STDMETHOD_(void, EnableEdit)(BOOL bEditable) PURE;					// set edit enable
-	STDMETHOD_(void, ShowOutline)(BOOL bShow = TRUE) PURE;				// show outline
-	STDMETHOD_(void, CalculateHeight)(void) PURE;						// Fit Height to view
-	STDMETHOD_(int, GetFirstVisibleLine)(void) PURE;					// Get first visible line
-	STDMETHOD_(void, LineScroll)(int iLines, int iChars = 0) PURE;		// Set scroll to Line
-	STDMETHOD_(long, GetTextLength)(void) PURE;							// Get text length
-	STDMETHOD_(void, ScrollToLastLine)(void) PURE;					// Last line scroll
-};
-
-// Chart-Serie interface
-interface ITDChartSerie{
-	STDMETHOD_(DWORD, GetPointsCount)(void) const PURE;		// Returns the number of points in the series.
-	STDMETHOD_(DWORD, GetSerieId)(void) PURE;				// GetSerie ID
-	STDMETHOD_(void, SetName)(LPCTSTR NewName) PURE;		// Sets the name of the series, which is displayed in the legend.
-	STDMETHOD_(void, SetVisible)(BOOL bVisible) PURE;		// Specifies if the series is visible or not.
-	STDMETHOD_(BOOL, IsVisible)(void) const PURE;			// Returns TRUE if the series is visible.
-	STDMETHOD_(COLORREF, GetColor)(void) const PURE;		// Returns the color of the series.
-	STDMETHOD_(void, SetColor)(COLORREF NewColor) PURE;		// Sets the color of the series.
-	STDMETHOD_(COLORREF, GetShadowColor)(void) const PURE;	// eturns the color of the shadow.
-	STDMETHOD_(void, SetShadowColor)(COLORREF NewColor) PURE;	// Sets the color of the shadow.
-	STDMETHOD_(void, EnableShadow)(BOOL bEnable) PURE;		// Enables or disables the shadow for the series.
-	STDMETHOD_(void, SetShadowDepth)(int Depth) PURE;		// Sepcifies the depth (in pixels) of the shadow.
-	STDMETHOD_(double, YScreenToValue)(long YScreenCoord) PURE;	// get x value into its relative Y data value.
-	STDMETHOD_(double, XScreenToValue)(long XScreenCoord) PURE;	// get y value into its relative X data value.
-	STDMETHOD_(void, AddPoint)(double X, double Y) PURE;	// Add point : Line, Point, Surface, Bar serie only
-	STDMETHOD_(void, AddPointArray)(double* pX, double* pY, unsigned Count) PURE;	// Add points : Line, Point, Surface, Bar serie only
-	STDMETHOD_(void, AddPointRange)(double StartTime, double EndTime, double YValue) PURE;	// Add point : Gantt serie only
-	STDMETHOD_(void, AddPointLevel)(double XVal, double Low, double High, double Open, double Close) PURE;	// Add point : Candlestick serie only
-	STDMETHOD_(void, AddLabel)(DWORD dwIndex, LPCTSTR lpszLabel) PURE;	// add label on serie index
-	STDMETHOD_(void, Clear)(void) PURE;						// clear all serie data
-	STDMETHOD_(void, SetWidth)(int iWidth) PURE;			// Set width : bar, gantt, candlestick serie only
-	STDMETHOD_(void, SetSmooth)(BOOL bSmooth) PURE;			// Set smooth line : line serie only
-};
-
-typedef enum{
-	CHART_STYLE_POINT,
-	CHART_STYLE_LINE,
-	CHART_STYLE_SURFACE,
-	CHART_STYLE_BAR,
-	CHART_STYLE_CANDLESTICK,
-	CHART_STYLE_GANTT
-}CHART_STYLE;
-
-// Chart interface
-interface ITDChart{
-	STDMETHOD_(ITDObject*, GetObject)(void) PURE;			// get common interface object
-	STDMETHOD_(int, GetSeriesCount)(void) PURE;				// get series count
-	STDMETHOD_(ITDChartSerie*, CreateSerie)(CHART_STYLE style = CHART_STYLE_LINE, BOOL bSecondaryHorizAxis=FALSE, BOOL bSecondaryVertAxis=FALSE) PURE;	// create a serie
-	STDMETHOD_(ITDChartSerie*, GetSerie)(DWORD dwSerieID) PURE;		// get a serie
-	STDMETHOD_(void, RemoveSerie)(DWORD dwSerieID) PURE;	// remove a serie
-	STDMETHOD_(void, RemoveAllSeries)(void) PURE;			// remove all series
-};
-
-// Button interface
-interface ITDButtonManager{
-	STDMETHOD_(void, OnButtonClick)(DWORD dwID) PURE;		// set button check
-};
-
-typedef enum{
-	BUTTON_STYLE_PUSHBUTTON,
-	BUTTON_STYLE_CHECKBOX,
-	BUTTON_STYLE_RADIOBUTTON,
-}BUTTON_STYLE;
-
-interface ITDButton{
-	STDMETHOD_(ITDObject*, GetObject)(void) PURE;			// get common interface object
-	STDMETHOD_(void, SetManager)(ITDButtonManager* pManager, DWORD dwID = 0) PURE;	// set control manager
-	STDMETHOD_(void, SetText)(LPCTSTR lpszText) PURE;		// button text
-	STDMETHOD_(void, SetStyle)(BUTTON_STYLE style) PURE;	// set button style (push button/check box/radio button)
-	STDMETHOD_(void, SetCheck)(BOOL bCheck = TRUE) PURE;	// set button check
-};
-
-// Html interface
-interface ITDHtmlManager{
-	STDMETHOD_(LPCTSTR, OnHtmlBeforeNavigate)(DWORD dwID, LPCTSTR lpszURL) PURE;//{return lpszURL;};
-	STDMETHOD_(void, OnHtmlDocumentComplete)(DWORD dwID, LPCTSTR lpszURL) PURE;//
-	STDMETHOD_(LPCTSTR, OnHtmlWebMessageReceived)(DWORD dwID, LPCTSTR lpszMessage) { return NULL; }	// html2 only
-	STDMETHOD_(LPCTSTR, OnHtmlNewWindowRequest)(DWORD dwID, LPCTSTR lpszURL, BOOL bUserInitiated) { return bUserInitiated ? lpszURL : NULL/* adblock */; }	// html2 only
-};
-
-// Terminal interface
-typedef enum{
-	TERMINAL_SETUP_TYPE,					// 'serial', 'ssh'
-}TERMINAL_SETUP;
-
-interface ITDTerminalManager{
-	STDMETHOD_(LPCTSTR, OnTerminalSetup)(DWORD dwID, TERMINAL_SETUP id) PURE;		// Setup terminal setup sequence, when all setup is completed, 'm_pCommand' will be initialized.
-	STDMETHOD_(LPCTSTR, OnTerminalTranslate)(DWORD dwID, LPCTSTR lpszLine) {return NULL;}
-	STDMETHOD_(void, OnTerminalQuit)(DWORD dwID) {}
-};
-
-interface ITDTerminal{
-	// no object.
-	STDMETHOD_(void, SetManager)(ITDTerminalManager* pManager, DWORD dwID = 0) PURE;	// set control manager
-	STDMETHOD_(void, SendCommand)(LPCTSTR lpszCommand) PURE;
-	STDMETHOD_(void, Release)(void) PURE;						// release terminal window
-};
-
+/*
 typedef enum{
 	HTML_BY_ID,
 	HTML_BY_NAME,
 	HTML_BY_TAG,
 }HTML_ENUM;
+*/
 
-interface ITDHtml{
+/*
+testdrive_interface ITDHtml{
 	STDMETHOD_(ITDObject*, GetObject)(void) PURE;					// get common interface object
-	STDMETHOD_(void, SetManager)(ITDHtmlManager* pManager, DWORD dwID = 0) PURE;		// set control manager 
+	STDMETHOD_(void, SetManager)(ITDHtmlManager* pManager, DWORD dwID = 0) PURE;		// set control manager
 	STDMETHOD_(void, Navigate)(LPCTSTR lpszURL, LPCTSTR lpszTargetFrame = NULL) PURE;	// navigate
 	STDMETHOD_(BOOL, CallJScript)(LPCTSTR lpszScript, ...) PURE;	// call Java script
 	STDMETHOD_(int, GetWidth)(void) PURE;							// get page width
@@ -385,7 +93,7 @@ interface ITDHtml{
 };
 
 // E-Mail interface
-interface ITDMail{
+testdrive_interface ITDMail{
 	STDMETHOD_(void, SetSender)(LPCTSTR lpszAddress, LPCTSTR lpszName = NULL) PURE;		// sender's mail address and name
 	STDMETHOD_(void, AddRecipient)(LPCTSTR lpszAddress, LPCTSTR lpszName = NULL) PURE;	// recipient's mail address and name
 	STDMETHOD_(void, SetSubject)(LPCTSTR lpszSubject) PURE;	// mail title
@@ -394,131 +102,71 @@ interface ITDMail{
 	STDMETHOD_(BOOL, Send)(void) PURE;						// send email operation
 	STDMETHOD_(void, Release)(void) PURE;					// release this object : make sure to call this in the end of process
 };
-
-// Movie interface
-interface ITDMovie{
-	// for save
-	STDMETHOD_(BOOL, Create)(LPCTSTR lpszFileName, DWORD dwWidth, DWORD dwHeight, DWORD dwFrameRate = 30) PURE;	// Initialize movie file with current system, default frame rate is 30 fps
-	STDMETHOD_(BOOL, SetFrame)(PVOID pBuff = NULL) PURE;	// set frame to movie
-
-	// for load
-	STDMETHOD_(BOOL, Open)(LPCTSTR lpszFileName, LONG& lFirstFrame, LONG& lNumOfFrames, DWORD* pdwFrameRate = NULL) PURE;	// open
-	STDMETHOD_(BOOL, GetFrame)(LONG lFrame, PVOID* pBuff = NULL) PURE;	// get frame from movie
-
-	// common
-	STDMETHOD_(ITDBuffer*, Buffer)(void) PURE;				// get buffer
-	STDMETHOD_(void, Release)(void) PURE;					// release this object : make sure to call this in the end of process
-	
-	// option
-	STDMETHOD_(void, EnableAlpha)(BOOL bEnable = TRUE) PURE;		// use alpha channel
-};
-
-
-// Serial communication port interface
-interface ITDSerialCom{
-	enum FlowControl
-	{
-		NoFlowControl,
-		CtsRtsFlowControl,
-		CtsDtrFlowControl,
-		DsrRtsFlowControl,
-		DsrDtrFlowControl,
-		XonXoffFlowControl
-	};
-
-	enum Parity
-	{
-		NoParity,
-		OddParity,
-		EvenParity,
-		MarkParity,
-		SpaceParity
-	};
-
-	enum StopBits
-	{
-		OneStopBit,
-		OnePointFiveStopBits,
-		TwoStopBits
-	};
-
-	STDMETHOD_(void, Release)(void) PURE;						// release this object : make sure to call this in the end of process
-	STDMETHOD_(BOOL, Open)(int nPort, DWORD dwBaud = 115200, Parity parity = NoParity, BYTE DataBits = 8, StopBits stopbits = OneStopBit, FlowControl fc = NoFlowControl, BOOL bOverlapped = FALSE) PURE; // Open communication
-	STDMETHOD_(void, Close)(void) PURE;		// close communication
-	STDMETHOD_(BOOL, IsOpen)(void) PURE;	// Is communication open?
-	STDMETHOD_(DWORD, Read)(void* lpBuf, DWORD dwCount) PURE;
-	STDMETHOD_(BOOL, Read)(void* lpBuf, DWORD dwCount, OVERLAPPED& overlapped) PURE;
-	STDMETHOD_(DWORD, Write)(const void* lpBuf, DWORD dwCount) PURE;
-	STDMETHOD_(BOOL, Write)(const void* lpBuf, DWORD dwCount, OVERLAPPED& overlapped) PURE;
-};
+*/
 
 //---------------------------------------------------------------------------
-interface ITDDocument;
+testdrive_interface ITDDocument;
+/*
 class ITDImplSystem;
-
-typedef struct{
-	uint64_t		dwMemorySize;
-	uint32_t		UserConfig[1022];
-}TESTDRIVE_CONFIG;
+*/
+typedef struct {
+	uint64_t dwMemorySize;
+	uint32_t UserConfig[1022];
+} TESTDRIVE_CONFIG;
 
 // System memory interface
-interface ITDMemory{
-	typedef enum{
-		MEM_DISC_SIMUL,
-		MEM_DISC_BINARY,
-		MEM_DISC_DWORD,
-		MEM_DISC_WORD,
-		MEM_DISC_BYTE,
-		MEM_DISC_FLOAT,
-		MEM_DISC_TEXT,
-	} MEM_DISC;
-
-	STDMETHOD_(BOOL, Create)(uint64_t dwByteSize, LPCTSTR lpszName = NULL) PURE;	// create system memory with size
-	STDMETHOD_(void, Release)(void) PURE;							// delete system memory
-	STDMETHOD_(BOOL, IsInitialized)(void) PURE;						// is system memory existed?
-	STDMETHOD_(uint64_t, GetSize)(void) PURE;						// get memory byte size
-	STDMETHOD_(BOOL, IsValidAddress)(uint64_t dwAddress) PURE;		// get address validation
-	STDMETHOD_(BYTE*, GetPointer)(uint64_t dwAddress = 0, uint64_t dwSize = 0) PURE;		// get pointer from address and size definition
-	STDMETHOD_(BOOL, Load)(MEM_DISC disc, LPCTSTR lpszFileName, uint64_t offset) PURE;	// set memory from description file
-	STDMETHOD_(BOOL, Save)(MEM_DISC disc, LPCTSTR lpszFileName, uint64_t offset, uint64_t size, DWORD stride = 0) PURE;	// save memory to file
-	STDMETHOD_(BOOL, LoadImage)(LPCTSTR lpszFileName, uint64_t dwOffset, COLORFORMAT iColorType, DWORD stride = 0) PURE;	// load memory from image file
-	STDMETHOD_(BOOL, StoreImage)(LPCTSTR lpszFileName, uint64_t dwOffset,  DWORD dwWidth, DWORD dwHeight, COLORFORMAT iColorType, BOOL bStoreAlpha = FALSE, DWORD stride = 0) PURE;	// save memory to image file
-	STDMETHOD_(TESTDRIVE_CONFIG*, GetConfig)(void) PURE;
-	STDMETHOD_(LPCTSTR, GetName)(void) PURE;
+testdrive_interface ITDMemory
+{
+	virtual bool	 Create(uint64_t dwByteSize, const char *sName = NULL)	 = 0; // create system memory with size
+	virtual void	 Release(void)											 = 0; // delete system memory
+	virtual bool	 IsInitialized(void)									 = 0; // is system memory existed?
+	virtual uint64_t Size(void)												 = 0; // get memory byte size
+	virtual bool	 IsValidAddress(uint64_t dwAddress)						 = 0; // get address validation
+	virtual uint8_t *GetPointer(uint64_t dwAddress = 0, uint64_t dwSize = 0) = 0; // get pointer from address and size definition
+	virtual bool	 LoadFile(const char *sFileName, uint64_t offset)		 = 0; // set memory from description file
+	virtual bool	 SaveFile(const char *sFileName, uint64_t offset, uint64_t size, bool bCompress = true) = 0; // save memory to file
+	virtual bool	 LoadImage(
+		const char *sFileName, uint64_t dwOffset, COLORFORMAT iColorType, uint32_t stride = 0) = 0; // load memory from image file
+	virtual bool StoreImage(
+		const char *sFileName, uint64_t dwOffset, uint32_t dwWidth, uint32_t dwHeight, COLORFORMAT iColorType, bool bStoreAlpha = FALSE,
+		uint32_t stride = 0)				  = 0; // save memory to image file
+	virtual TESTDRIVE_CONFIG *GetConfig(void) = 0;
+	virtual const char		 *Name(void)	  = 0;
 };
 
-typedef enum{
-	SPEAK_DEFAULT			= 0,
-	SPEAK_ASYNC				= 1L << 0,
-	SPEAK_PURGEBEFORESPEAK	= 1L << 1,
-	SPEAK_IS_FILENAME		= 1L << 2,
-	SPEAK_IS_XML			= 1L << 3,
-	SPEAK_IS_NOT_XML		= 1L << 4,
-	SPEAK_PERSIST_XML		= 1L << 5,
-	SPEAK_NLP_SPEAK_PUNC	= 1L << 6,
-	SPEAK_NLP_MASK			= SPEAK_NLP_SPEAK_PUNC,
-	SPEAK_VOICE_MASK		= SPEAK_ASYNC | SPEAK_PURGEBEFORESPEAK | SPEAK_IS_FILENAME | SPEAK_IS_XML | SPEAK_IS_NOT_XML | SPEAK_NLP_MASK | SPEAK_PERSIST_XML,
-	SPEAK_UNUSED_FLAGS		= ~SPEAK_VOICE_MASK
-} 	SPEAK_MODE;
+// ITDSystem::ExecuteFile() : a line of the output which has 'sToken' in it
+//   iID == 0                : shown in blue
+//   iID > 0                 : shown in blue, the result of ExecuteFile() is iID (not after it became negative)
+//   iID < 0                 : shown in red, the result of ExecuteFile() is iID
+//   iID == TD_TOKEN_WARNING : shown in yellow, the result is not changed
+// The list of the tokens is ended by {NULL, 0}.
+typedef struct {
+	const char *sToken;
+	int			iID;
+} TD_ERROR_TOKEN;
+#define TD_TOKEN_WARNING 0x7FFFFFFF
 
-typedef const char* (*TD_REDIRECT_LOG)(LPCTSTR lpszLog, int iID);
-typedef BOOL (*SEARCH_FILE_FUNCTION)(LPCTSTR sPath, LPVOID pData);
+// ITDSystem::ExecuteFile() : called for each line of the output (UTF-8), before it is shown.
+//   iID    : ID of the error token of the line (0 : no token)
+//   return : NULL = show the line as it is, "" = don't show it, others = show this text instead
+typedef const char *(*TD_REDIRECT_LOG)(const char *sLog, int iID, void *pPrivate);
+typedef bool (*SEARCH_FILE_FUNCTION)(const char *sPath, void *pData);
 
-typedef enum{
+typedef enum {
 	TD_INTERFACE_MAIL,
 	TD_INTERFACE_MOVIE,
 	TD_INTERFACE_SERIAL,
-}TD_INTERFACE;
+} TD_INTERFACE;
+
+#define TD_ERROR_TOKENS(...)                                                                                                                    \
+	(const TD_ERROR_TOKEN[])                                                                                                                    \
+	{                                                                                                                                           \
+		__VA_ARGS__, {NULL, 0}                                                                                                                  \
+	}
 
 // TestDrive system interface
-interface ITDSystem{
-	typedef enum {
-		TITLE_MAIN,
-		TITLE_WORK,
-		TITLE_DOC,
-		TITLE_MAX
-	} TITLE_ID;
-
+testdrive_interface ITDSystem
+{
 	typedef enum {
 		PROFILE_ID_INITIALIZE,
 		PROFILE_ID_CHECK,
@@ -527,173 +175,169 @@ interface ITDSystem{
 		PROFILE_ID_HW_COMPILE,
 	} PROFILE_ID;
 
-	typedef enum {
-		SYSMSG_INFO,
-		SYSMSG_WARNING,
-		SYSMSG_ERROR,
-		SYSMSG_NONE	= -1,
-	} SYSMSG_ID;
+	virtual uint64_t	GetVersionHash(void) = 0; // get testdrive version. it must be equal to 'TESTDRIVE_VERSION_HASH'
+	virtual const char *GetLocale(void)		 = 0; // get current locale .ex) LANG_KOREAN, LANG_JAPANESE, LANG_ENGLISH
+	virtual void		SetTitle(const char *sTitle, const char *sLogoImage = NULL) = 0; // set windows title (MAIN/WORK/DOCUMENT)
+	virtual void		ClearConsole(void)											= 0; // clear log output
+	virtual void		LogOut(const char *sFormat, ...)							= 0; // put the log message to the output window
+	virtual void		LogInfo(const char *sFormat, ...)							= 0; // put info log message to the output window
+	virtual void		LogWarning(const char *sFormat, ...)						= 0; // put warning log message to the output window
+	virtual void		LogError(const char *sFormat, ...)							= 0; // put error log message to the output window
 
-	STDMETHOD_(DWORD, GetVersion)(void) PURE;											// get testdrive version. it must be equal to 'TESTDRIVE_VERSION'
-	STDMETHOD_(DWORD, GetLocale)(void) PURE;											// get current locale .ex) LANG_KOREAN, LANG_JAPANESE, LANG_ENGLISH
-	STDMETHOD_(void, SetTitle)(TITLE_ID id, LPCTSTR szTitle) PURE;						// set windows title (MAIN/WORK/DOCUMENT)
-	STDMETHOD_(void, SetProfile)(PROFILE_ID id, LPCTSTR lpszFileName) PURE;				// set default profile slot. (If lpszFileName is NULL, id's profile slot will be removed.)
-	STDMETHOD_(void, ClearLog)(void) PURE;												// clear log output message windows
-	STDMETHOD_(void, LogOut)(LPCTSTR szMsg, SYSMSG_ID id = SYSMSG_INFO) PURE;			// put the log message to the output window
-	STDMETHOD_(void, LogInfo)(LPCTSTR szFormat, ...) PURE;								// put info log message to the output window
-	STDMETHOD_(void, LogWarning)(LPCTSTR szFormat, ...) PURE;							// put warning log message to the output window
-	STDMETHOD_(void, LogError)(LPCTSTR szFormat, ...) PURE;								// put error log message to the output window
-	STDMETHOD_(BOOL, RunProfile)(LPCTSTR szFileName, BOOL bSystem = FALSE) PURE;		// run *.profile/sp file
-	STDMETHOD_(int, ExecuteFile)(LPCTSTR lpszFileName, LPCTSTR lpszArg, BOOL bSystemLog, TD_REDIRECT_LOG func, LPCTSTR lpszWorkDir, ...) PURE;	// run *.exe/com/bat file
-	STDMETHOD_(ITDImplSystem*, GetImplementation)(void) PURE;							// get current system application implementation
-	STDMETHOD_(ITDDocument*, GetDocument)(LPCTSTR lpszName) PURE;						// get document named as 'lpszName'
-	STDMETHOD_(ITDMemory*, GetMemory)(LPCTSTR lpszName = NULL, BOOL bForced = FALSE) PURE;		// get system memory named as 'lpszName', if(lpszName == NULL) get first system memory, if(can't find memory && bForced) return new memory
-	STDMETHOD_(double, GetElapsedTime)(LONGLONG& llPrevTime) PURE;						// get elapsed time from llPrevTime
-	STDMETHOD_(ITDMail*, CreateMail)(void) PURE;										// create e-mail interface : must call ITDMail::Release when process is terminated
-	STDMETHOD_(ITDMovie*, CreateMovieInterface)(void) PURE;								// create movie generator interface : must call ITDMovie::Release when process is terminated
-	STDMETHOD_(ITDSerialCom*, CreateSerialComInterface)(void) PURE;						// create serial communication interface : must call ITDSerialCom::Release when process is terminated
-	STDMETHOD_(PVOID, CreateInterface)(TD_INTERFACE td_inf) PURE;						// create extended interface
+	virtual bool		RunScript(const char *sFileName) = 0; // run *.profile/sp file
+	// run *.exe/com/bat file, with its output on the console. (return : result of the error tokens, 0 = none, -1 = can't run)
+	virtual int ExecuteFile(
+		const char *sFileName, const char *sArg = NULL, const char *sWorkDir = NULL, const TD_ERROR_TOKEN *pTokens = NULL,
+		TD_REDIRECT_LOG func = NULL, void *pPrivate = NULL) = 0;
 
-	STDMETHOD_(BOOL, VerilatorCompile)(LPCTSTR lpszFileName, LPCTSTR lpszWorkDir, LPCTSTR lpszOption = NULL) PURE;	// using verilator compiler : default option = "-sv -cc --compiler msvc"
-	STDMETHOD_(BOOL, GTKWave)(LPCTSTR lpszCommandLine, LPCTSTR lpszWorkDir = NULL) PURE;// use gtkwave
-	STDMETHOD_(BOOL, CppCheck)(LPCTSTR lpszPath, LPCTSTR lpszArgs = NULL) PURE;			// CppCheck
-	STDMETHOD_(void, PeekAndPumpMessage)(void) PURE;									// pump message function for long-term execution
-	STDMETHOD_(LPCTSTR, GetProjectPath)(void) PURE;										// get current project path
-	STDMETHOD_(void, Speak)(LPCTSTR msg, DWORD flags = SPEAK_DEFAULT) PURE;				// TTS speaking
-	STDMETHOD_(ITDSemaphore*, CreateSemaphore)(int iInitValue = 1) PURE;				// must be release
-	STDMETHOD_(void, SendCommand)(ITDDocument* pDoc, DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL) PURE;	// must be release
-	STDMETHOD_(void, SetForeground)(void) PURE;											// set testdrive program to foreground window
-	STDMETHOD_(LPCTSTR, RetrieveFullPath)(LPCTSTR szPath = NULL) PURE;					// change szPath to full path name
-	STDMETHOD_(void, TryQuit)(void) PURE;												// try to exit testdrive program
-	STDMETHOD_(BOOL, InsertCodeInception)(LPCTSTR lpszTargetFile, LPCTSTR lpszInceptionFile, LPCTSTR lpszTitle = NULL, LPCTSTR lpszAuthor = NULL, LPCTSTR lpszVersion = NULL) PURE;	// insert code inception to source file
-	STDMETHOD_(BOOL, ReplaceText)(LPCTSTR lpszTargetFile, LPCTSTR lpszReplaceDescFile) PURE;	// replace strings with replace files
-	STDMETHOD_(BOOL, SearchSubPathFile)(LPCTSTR sSearchPath, LPCTSTR sFileName, SEARCH_FILE_FUNCTION SearchFunc, LPVOID pData) PURE;	// search sub-tree path
+	virtual ITDDocument *GetDocument(const char *sID)		= 0; // get document named as 'sID'
+	virtual ITDMemory *GetMemory(const char *sName = NULL)	= 0; // get system memory named as 'sName', if(sName == NULL) get first system memory
+	virtual double	   GetElapsedTime(uint64_t &llPrevTime) = 0; // get elapsed time from llPrevTime
+	// virtual ITDMail* CreateMail(void) = 0;										// create e-mail interface : must call ITDMail::Release when
+	// process is terminated virtual ITDMovie* CreateMovieInterface(void) = 0;								// create movie generator interface :
+	// must call ITDMovie::Release when process is terminated virtual ITDSerialCom* CreateSerialComInterface(void) = 0;						//
+	// create serial communication interface : must call ITDSerialCom::Release when process is terminated
 
-	STDMETHOD_(int, GetConfigInt)(LPCTSTR sKey, int iDefault = 0) PURE;
-	STDMETHOD_(void, SetConfigInt)(LPCTSTR sKey, int iData) PURE;
-	STDMETHOD_(LPCTSTR, GetConfigString)(LPCTSTR sKey) PURE;
-	STDMETHOD_(void, SetConfigString)(LPCTSTR sKey, LPCTSTR sData) PURE;
-};
+	virtual bool VerilatorCompile(
+		const char *sFileName, const char *sWorkDir,
+		const char *sOption = NULL) = 0; // using verilator compiler : default option = "-sv -cc --compiler gcc"
+	virtual bool CppCheck(const char *sPath, const char *sArgs = NULL) = 0; // CppCheck
+	virtual bool CodeInception(
+		const char *sTargetFile, const char *sInceptionFile, const char *sTitle = NULL, const char *sAuthor = NULL,
+		const char *sVersion = NULL) = 0; // insert code inception to source file
+	virtual bool SearchSubPathFile(
+		const char *sSearchPath, const char *sFileName, SEARCH_FILE_FUNCTION SearchFunc, void *pPrivateData) = 0; // search sub-tree path
 
-// Property data common interface
-typedef enum{
-	PROPERTY_TYPE_NONE,
-	PROPERTY_TYPE_INT,
-	PROPERTY_TYPE_BOOL,
-	PROPERTY_TYPE_FLOAT,
-	PROPERTY_TYPE_DOUBLE,
-	PROPERTY_TYPE_STRING,
-	PROPERTY_TYPE_PASSWORD,
-	PROPERTY_TYPE_DIRECTORY,
-	PROPERTY_TYPE_FILE_PATH,
-}PROPERTY_TYPE;
+	virtual const char *GetProjectPath(void) = 0; // get current project path
+	// virtual void		SendCommand(ITDDocument * pDoc, DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL) = 0; // must be release
+	virtual void   SetForeground(void)						  = 0; // set testdrive program to foreground window
+	virtual bool   TryQuit(void)							  = 0; // try to exit testdrive program
+	virtual string RetrieveFullPath(const char *sPath = NULL) = 0; // change szPath to full path name
 
-interface ITDPropertyData{
-	STDMETHOD_(void, Show)(BOOL bShow = TRUE) PURE;
-	STDMETHOD_(void, Enable)(BOOL bEnable = TRUE) PURE;
-	STDMETHOD_(void, AllowEdit)(BOOL bAllow = TRUE) PURE;
-	STDMETHOD_(BOOL, AddOption)(LPCTSTR lpszOption) PURE;				// if 'lpszOption' is NULL, remove all options of rest.
-	STDMETHOD_(int, GetOptionCount)(void) PURE;
-	STDMETHOD_(LPCTSTR, GetOption)(int iIndex) PURE;
-	STDMETHOD_(LPCTSTR, GetFormat)(void) PURE;
-	STDMETHOD_(PROPERTY_TYPE, GetType)(void) PURE;
-	STDMETHOD_(DWORD, GetID)(void) PURE;
-	STDMETHOD_(LPCTSTR, GetName)(void) PURE;
-	STDMETHOD_(DWORD_PTR, GetData)(void) PURE;
-	STDMETHOD_(void, UpdateData)(BOOL bUpdate = TRUE) PURE;			// update current data from(TRUE)/to(FALSE) property window
-	STDMETHOD_(void, UpdateConfigFile)(BOOL bUpdate = TRUE) PURE;		// update current data from(TRUE)/to(FALSE) "[document_name].ini" file
+	// sSection(default = "PROJECT")
+	virtual int	   GetConfigInt(const char *sKey, int iDefault = 0, const char *sSection = NULL)			 = 0;
+	virtual void   SetConfigInt(const char *sKey, int iData, const char *sSection = NULL)					 = 0;
+	virtual string GetConfigString(const char *sKey, const char *sDefault = "", const char *sSection = NULL) = 0;
+	virtual void   SetConfigString(const char *sKey, const char *sData, const char *sSection = NULL)		 = 0;
 };
 
 // Document level implementation template
-interface ITDImplDocument{
-	STDMETHOD_(BOOL, OnCommand)(DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL) PURE;	// command input from system application or other documentations
-	STDMETHOD_(void, OnViewUpdate)(ITDBuffer* pBuffer) PURE;	// from buffer controls
-	STDMETHOD_(BOOL, OnPropertyUpdate)(ITDPropertyData* pProperty) PURE;	// from properties window
-	STDMETHOD_(void, OnSize)(int width, int height) PURE;		// view window size change
-	STDMETHOD_(void, OnShow)(BOOL bShow) PURE;					// show window
-	STDMETHOD_(void, Release)(void) PURE;						// release this object
+testdrive_interface ITDImplDocument
+{
+	ITDImplDocument(void) {}
+	virtual ~ITDImplDocument(void) {}
+	virtual bool OnCommand(DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL)
+	{
+		return false;
+	};
+	virtual string OnBeforeNavigate(const char* sURL){return sURL;} // a link is clicked : the address to go ("" : don't go)
+	virtual void OnCompleteNavigate(const char *sURL) {}			// a page is loaded
+	virtual void OnTimer(uint32_t dwID) {}
+	virtual void OnWatchDogPath(uint32_t dwID, const char *sPath) {}
+	virtual bool OnPropertyUpdate(ITDPropertyItem * pProperty)
+	{
+		return false;
+	};
+	virtual void Release(void)
+	{
+		delete this;
+	}
 };
 
-class TDImplDocumentBase : public ITDImplDocument{
-public:
-	TDImplDocumentBase(void){}
-	virtual ~TDImplDocumentBase(void){};
-
-	STDMETHOD_(BOOL, OnCommand)(DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL) {return FALSE;};
-	STDMETHOD_(void, OnViewUpdate)(ITDBuffer* pBuffer) {};
-	STDMETHOD_(BOOL, OnPropertyUpdate)(ITDPropertyData* pProperty){return FALSE;};
-	STDMETHOD_(void, OnSize)(int width, int height) {};
-	STDMETHOD_(void, OnShow)(BOOL bShow) {};
-	STDMETHOD_(void, Release)(void) {delete this;}
-};
-
-#define		TD_EXTERNAL_COMMAND		((DWORD)-1)				// SendMessage(WM_USER,--) from external, it represent on ITDImplDocument::OnCommand(EXTERNAL_COMMAND,--)
-
+#define TD_EXTERNAL_COMMAND                                                                                                                     \
+	((uint32_t)-1) // SendMessage(WM_USER,--) from external, it represent on ITDImplDocument::OnCommand(EXTERNAL_COMMAND,--)
 
 // Document level interface
-interface ITDDocument{
-	STDMETHOD_(LPCTSTR, DocumentTitle)(LPCTSTR lpszTitle = NULL) PURE;	// get/set current document name
-	STDMETHOD_(ITDImplDocument*, GetImplementation)(void) PURE;	// get system application implementation
-	STDMETHOD_(ITDSystem*, GetSystem)(void) PURE;				// get system control interface
+testdrive_interface ITDDocument
+{
+	virtual const char		*DocumentID(void)						  = 0; // get document ID
+	virtual const char		*DocumentTitle(const char *sTitle = NULL) = 0; // get/set current document name
+	virtual ITDImplDocument *GetImplementation(void)				  = 0; // get system application implementation
 
-	STDMETHOD_(ITDBuffer*, GetBuffer)(LPCTSTR lpszName) PURE;	// get buffer object
-	STDMETHOD_(ITDReport*, GetReport)(LPCTSTR lpszName) PURE;	// get report object
-	STDMETHOD_(ITDChart*, GetChart)(LPCTSTR lpszName) PURE;		// get chart object
-	STDMETHOD_(ITDButton*, GetButton)(LPCTSTR lpszName) PURE;	// get button object
-	STDMETHOD_(ITDHtml*, GetHtml)(LPCTSTR lpszName) PURE;	// get button object
-	STDMETHOD_(ITDBuffer*, CreateBuffer)(LPCTSTR lpszName, int x, int y, int width, int height) PURE;		// create buffer object
-	STDMETHOD_(ITDReport*, CreateReport)(LPCTSTR lpszName, int x, int y, int width, int height) PURE;		// create report object
-	STDMETHOD_(ITDButton*, CreateButton)(LPCTSTR lpszName, int x, int y, int width, int height) PURE;		// create button object
-	STDMETHOD_(ITDHtml*, CreateHtml)(LPCTSTR lpszName, int x, int y, int width, int height, BOOL bWebView2 = FALSE) PURE;			// create HTML object
+	virtual void			 SetRoot(const char *sRootPath) = 0; // set the folder of the page (NULL : the current folder)
+	virtual void			 SetPage(const char *sURL)		= 0; // set the page (html file in the folder of SetRoot)
 
-	STDMETHOD_(void, Lock)(void) PURE;		// lock this document and reference count++
-	STDMETHOD_(void, UnLock)(void) PURE;	// unlock this document and reference count--
-	STDMETHOD_(BOOL, IsLocked)(void) PURE;	// Is reference count zero?
-	STDMETHOD_(void, SetAutoClose)(BOOL bClose = TRUE) PURE;	// auto close when reference count is zero
-	STDMETHOD_(void, SetDescription)(LPCTSTR lpszDesc) PURE;	// set document description
-	STDMETHOD_(int, GetConfigInt)(LPCTSTR lpszKeyName, int iDefaultValue = 0) PURE;	// get integer value from configuration file
-	STDMETHOD_(void, SetConfigInt)(LPCTSTR lpszKeyName, int iSetValue) PURE;		// set integer value from configuration file
-	STDMETHOD_(void, GetConfigString)(LPCTSTR lpszKeyName, LPTSTR lpszStr, DWORD dwSize, LPCTSTR lpszDefault = _T("")) PURE;	// get string from configuration file
-	STDMETHOD_(void, SetConfigString)(LPCTSTR lpszKeyName, LPCTSTR lpszStr) PURE;	// set string from configuration file
+	virtual bool			 CallJScript(const char *sFormat, ...) = 0;
 
-	STDMETHOD_(void, ClearAllProperty)(void) PURE;	// clear all property data
-	STDMETHOD_(ITDPropertyData*, AddPropertyData)(PROPERTY_TYPE Type, DWORD iID, LPCTSTR lpszName, DWORD_PTR pData, LPCTSTR lpszDesc = NULL) PURE;	// add new property data
+	virtual void			 Lock(void)		= 0; // lock this document and reference count++
+	virtual void			 UnLock(void)	= 0; // unlock this document and reference count--
+	virtual bool			 IsLocked(void) = 0; // Is reference count zero?
+#define LOCK ITDDocumentLock(this)
 
-	STDMETHOD_(void, SetTimer)(UINT nIDEvent, UINT nElapse) PURE;	// set time event, and it will call the ITDImplDocument::OnCommand
-	STDMETHOD_(void, KillTimer)(UINT nIDEvent) PURE;				// kill timer event
+	// ITDPropertyItem* AddPropertyData(PROPERTY_TYPE Type, uint32_t iID, const char* sName, uint32_t_PTR pData, const char* sDesc = NULL)  = 0;
+	// // add new property data
+	virtual void   ClearProperty(void) = 0; // clear document's property items
 
-	STDMETHOD_(HWND, GetWindowHandle)(void) PURE;				// get document window handle
-	STDMETHOD_(void, SetForegroundDocument)(void) PURE;			// set foreground document
-	STDMETHOD_(void, AddWatchDogPath)(LPCTSTR lpszPath, DWORD dwID = 0, BOOL bSearchSubDir = FALSE) PURE;	// add watch-dog path
-	STDMETHOD_(void, ClearWatchDogPath)(DWORD dwID = -1) PURE;	// if (dwID == -1) clear all watchdog path else clear specific one.
+	virtual void   SetForeground(void)	   = 0; // set foreground document
+	virtual void   Show(bool bShow = true) = 0; // show/hide document
+	virtual bool   IsVisible(void)		   = 0; // Is visible document?
+	virtual bool   IsForeground(void)	   = 0; // Is foreground document?
 
-	STDMETHOD_(void, InvalidateLayout)(void) PURE;				// redraw component call 'OnSize' function & invalidate document layout
-	STDMETHOD_(void, Show)(BOOL bShow = TRUE) PURE;				// show/hide document
-	STDMETHOD_(BOOL, IsVisible)(void) PURE;						// Is document visible ?
+	virtual void   SetTimer(UINT nIDEvent, UINT nElapse) = 0; // set time event, and it will call the ITDImplDocument::OnCommand
+	virtual void   KillTimer(UINT nIDEvent)				 = 0; // kill timer event
+
+	virtual bool   AddWatchDogPath(const char *sPath, uint32_t dwID = 0, bool bSearchSubDir = false) = 0; // add watch-dog path
+	virtual void   ClearWatchDogPath(uint32_t dwID = -1) = 0; // if (dwID == -1) clear all watchdog path else clear specific one.
+
+	virtual int	   GetConfigInt(const char *sKey, int iDefault = 0)				  = 0; // get integer value from configuration file
+	virtual void   SetConfigInt(const char *sKey, int iSetValue)				  = 0; // set integer value from configuration file
+	virtual string GetConfigString(const char *sKey, const char *sDefault = NULL) = 0; // get string from configuration file
+	virtual void   SetConfigString(const char *sKey, const char *sStr)			  = 0; // set string from configuration file
 };
 
-#ifndef TESTDRIVE_ENTRY
-	// TESTDRIVE_DOCUMENT
-	__declspec(dllexport) ITDImplDocument* __cdecl RegisterDocument(ITDDocument* pDoc);
+class ITDDocumentLock
+{
+	ITDDocument *m_pDoc;
 
-	extern ITDSystem*	g_pSystem;
+public:
+	explicit ITDDocumentLock(ITDDocument *pDoc) : m_pDoc(pDoc)
+	{
+		if (m_pDoc)
+			m_pDoc->Lock();
+	}
+	~ITDDocumentLock(void)
+	{
+		if (m_pDoc)
+			m_pDoc->UnLock();
+	}
+	ITDDocumentLock(const ITDDocumentLock &)			= delete;
+	ITDDocumentLock &operator=(const ITDDocumentLock &) = delete;
+	static void		*operator new(size_t)				= delete;
+};
 
-	#define REGISTER_DOCUMENT(DocType)	\
-		ITDSystem*	g_pSystem	= NULL; \
-		ITDImplDocument* __cdecl RegisterDocument(ITDDocument* pDoc){ \
-			g_pSystem	= pDoc->GetSystem();\
-			if(g_pSystem->GetVersion() != TESTDRIVE_VERSION) return NULL; \
-			return new DocType(pDoc);\
+#ifndef TESTDRIVE_MAINFRAME
+// TESTDRIVE_DOCUMENT : functions which the dll of a document gives to TestDrive. (made by REGISTER_DOCUMENT)
+__declspec(dllexport) uint64_t __cdecl		   TestDriveVersionHash(void);
+__declspec(dllexport) ITDImplDocument *__cdecl RegisterDocument(ITDSystem *pSystem, ITDDocument *pDoc, const char *sParam);
+
+extern ITDSystem							  *g_pSystem;
+
+// 'DocType' : class of ITDImplDocument, with the constructor 'DocType(ITDDocument *pDoc, const char *sParam)'
+#	define REGISTER_DOCUMENT(DocType)                                                                                                          \
+		ITDSystem		*g_pSystem = NULL;                                                                                                      \
+		uint64_t __cdecl TestDriveVersionHash(void)                                                                                             \
+		{                                                                                                                                       \
+			return TESTDRIVE_VERSION_HASH;                                                                                                      \
+		}                                                                                                                                       \
+		ITDImplDocument *__cdecl RegisterDocument(ITDSystem *pSystem, ITDDocument *pDoc, const char *sParam)                                    \
+		{                                                                                                                                       \
+			g_pSystem = pSystem;                                                                                                                \
+			try {                                                                                                                               \
+				return new DocType(pDoc, sParam);                                                                                               \
+			} catch (...) {                                                                                                                     \
+				return NULL;                                                                                                                    \
+			}                                                                                                                                   \
 		}
 
-	#define LOGI	g_pSystem->LogInfo
-	#define LOGW	g_pSystem->LogWarning
-	#define LOGE	g_pSystem->LogError
+#	define LOG	 g_pSystem->LogOut
+#	define LOGI g_pSystem->LogInfo
+#	define LOGW g_pSystem->LogWarning
+#	define LOGE g_pSystem->LogError
 
-#endif//TESTDRIVE_ENTRY
+#endif // TESTDRIVE_MAINFRAME
 
 #ifdef __cplusplus
 };
 #endif
 
-#endif//__TESTDRIVE_H__
+#endif //__TESTDRIVE_H__
