@@ -46,7 +46,10 @@
 		#tree ul > li.leaf::before {	/* an item without the [+] box : up to its icon */
 			width: calc(var(--indent, 13px) + var(--toggle, 14px));
 		}
-		#tree ul > li:last-child::after {	/* the vertical line ends at the last item : the rest of it is hidden */
+		/* a folder which has no item yet is not seen (TreeUpdateVisible) */
+		#tree li.tree-hidden { display: none; }
+		/* (the last item which is seen : 'tree-last' is given by TreeUpdateLast, a hidden folder may be after it) */
+		#tree ul > li.tree-last::after {	/* the vertical line ends at the last item : the rest of it is hidden */
 			content: '';
 			position: absolute;
 			left: calc(var(--indent, 13px) * -1 - var(--dp, 1px));
@@ -108,6 +111,7 @@
 	<script>
 		// Tree view (called from C++)
 		//   Clear()                              : remove all
+		//   (a folder is not seen until an item is added under it, and it is hidden again when it becomes empty)
 		//   Add(parent, id, text, icon, expand, comment) : add an item under 'parent' (id of an item, '' : top level)
 		//                                          icon   : 'folder', 'run', 'screen', 'document', 'chart', 'item', or css classes of Font Awesome
 		//                                          expand : shown expanded, when it has children
@@ -137,13 +141,31 @@
 
 		// [+] / [-] / nothing, by the children and the state
 		function TreeUpdateToggle($item) {
-			var hasChildren = $item.children('ul').children('li').length > 0;
+			var hasChildren = $item.children('ul').children('li').not('.tree-hidden').length > 0;
 			var $toggle = $item.children('.tree-row').children('.tree-toggle');
 			$item.toggleClass('leaf', !hasChildren);
 			$toggle.html(!hasChildren ? '' : $item.hasClass('collapsed') ? '<span class="tree-box plus"></span>' : '<span class="tree-box"></span>');
 			var $icon = $item.children('.tree-row').children('.tree-icon').children('i');
 			if ($item.attr('data-icon') === 'folder')
 				$icon.toggleClass('fa-folder-open', hasChildren && !$item.hasClass('collapsed')).toggleClass('fa-folder', !hasChildren || $item.hasClass('collapsed'));
+		}
+
+		// the last item of a list which is seen : the vertical line of the list ends at it
+		function TreeUpdateLast($list) {
+			$list.children('li').removeClass('tree-last').not('.tree-hidden').last().addClass('tree-last');
+		}
+
+		// A folder is seen only while it has something to show under it : an item, or a folder which is seen.
+		// It is added hidden, and it appears when an item is added under it (also in a folder of it).
+		// Called for the item whose children are changed : it, and the folders above it are updated.
+		function TreeUpdateVisible($item) {
+			while ($item.length) {
+				if ($item.attr('data-icon') === 'folder')
+					$item.toggleClass('tree-hidden', !$item.children('ul').children('li').not('.tree-hidden').length);
+				TreeUpdateToggle($item);
+				TreeUpdateLast($item.parent());
+				$item = $item.parent().closest('li');
+			}
 		}
 
 		function Clear() {
@@ -160,8 +182,10 @@
 			$row.find('.tree-icon i').attr('class', TREE_ICONS.hasOwnProperty(name) ? TREE_ICONS[name] : name);
 			$row.find('.tree-text').text(text);
 			$item.append($row).append('<ul></ul>').appendTo($list);
+			if (name === 'folder') $item.addClass('tree-hidden');	// not seen until an item is added under it
 			TreeUpdateToggle($item);
-			if ($parent.length) TreeUpdateToggle($parent);
+			TreeUpdateLast($list);
+			if ($parent.length) TreeUpdateVisible($parent);
 		}
 
 		function Expand(id, expand) {
@@ -190,9 +214,10 @@
 		}
 
 		function Remove(id) {
-			var $item = TreeItem(id), $parent = $item.parent().closest('li');
+			var $item = TreeItem(id), $list = $item.parent(), $parent = $list.closest('li');
 			$item.remove();
-			if ($parent.length) TreeUpdateToggle($parent);
+			TreeUpdateLast($list);
+			if ($parent.length) TreeUpdateVisible($parent);	// (a folder which became empty is hidden again)
 		}
 
 		function SetText(id, text) {
@@ -201,7 +226,7 @@
 
 		// expand or collapse by the user
 		function Toggle($item) {
-			if (!$item.children('ul').children('li').length) return false;
+			if (!$item.children('ul').children('li').not('.tree-hidden').length) return false;
 			var expand = $item.hasClass('collapsed');
 			Expand($item.attr('data-id'), expand);
 			if (window.OnExpand) window.OnExpand($item.attr('data-id'), expand);
