@@ -29,6 +29,9 @@
 		"project_opened" : "프로젝트를 열었습니다.",
 		"project_closed" : "프로젝트를 닫았습니다.",
 		"project_cant_closed" : "프로젝트가 작업이 끝날 때까지 닫을 수 없습니다.",
-		"no_project_to_run" : "실행할 프로젝트가 없습니다."
+		"no_project_to_run" : "실행할 프로젝트가 없습니다.",
+		"memory_already_exist" : "이미 동일한 이름을 가지는 메모리 모델이 존재합니다.",
+		"memory_create" : "메모리 모델 생성",
+		"memory_creation_faild" : "메모리 모델 생성이 실패했습니다."
 	}
 }

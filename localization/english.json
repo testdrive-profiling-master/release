@@ -29,6 +29,9 @@
 		"project_opened" : "Project is opened.",
 		"project_closed" : "Project is closed.",
 		"project_cant_closed" : "The project cannot be closed until the tasks are finished.",
-		"no_project_to_run" : "No project to run."
+		"no_project_to_run" : "No project to run.",
+		"memory_already_exist" : "The memory model with the same name already exists.",
+		"memory_create" : "Create memory model",
+		"memory_creation_faild" : "Memory model creation is failed."
 	}
 }

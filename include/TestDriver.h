@@ -33,6 +33,7 @@
 // Title : TestDrive system
 // Rev.  : 6/27/2024 Thu (clonextop@gmail.com)
 //================================================================================
+#ifndef TESTDRIVE_MAINFRAME
 #ifndef __TESTDRIVER_H__
 #define __TESTDRIVER_H__
 
@@ -79,3 +80,4 @@ void TestDriver_Cleanup(void);	// must call this at the last
 #endif//WIN32
 
 #endif//__TESTDRIVER_H__
+#endif//TESTDRIVE_MAINFRAME
