@@ -1,0 +1,375 @@
+<html data-bs-theme="dark">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>
+	<link rel="stylesheet" type="text/css" href="theme.css">
+	<script src="dist/jquery/jquery-3.6.0.min.js"></script>
+	<link href="dist/bootstrap/bootstrap.min.css" rel="stylesheet"/>
+	<link href="dist/fontawesome/css/all.min.css" rel="stylesheet"/>
+	<link rel="stylesheet" type="text/css" href="dock_panel.css">
+	<script src="dock_panel.js"></script>
+	<title>Properties</title>
+	<style>
+		/* property grid : groups of (name | value) rows + description of the selected item */
+		#dock_content {
+			display: flex;
+			flex-direction: column;
+			padding: 0;
+			overflow: hidden;
+		}
+		#prop_grid {
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow-y: auto;
+			overflow-x: hidden;
+			background: var(--panel-bg);
+		}
+		#prop_desc {
+			flex: 0 0 auto;
+			min-height: 58px;
+			max-height: 40%;
+			overflow: auto;
+			padding: 4px 6px;
+			border-top: 1px solid var(--border-strong);
+			background: var(--desc-bg);
+		}
+		#prop_desc_name { font-weight: 600; }
+		#prop_desc_text { white-space: pre-line; user-select: text; }
+
+		/* group header */
+		.prop-group-head {
+			position: relative;
+			display: flex;
+			align-items: center;
+			height: var(--prow, 19px);
+			padding-left: 18px;
+			background: var(--group-bg);
+			border-bottom: 1px solid var(--border);
+			font-weight: 600;
+			color: var(--group-fg);
+			cursor: default;
+		}
+		.prop-group.collapsed .prop-group-body { display: none; }
+		/* [+] / [-] box : sized and placed in whole screen pixels (set by dock_panel.js), so it is sharp at any display scale */
+		.prop-toggle {
+			position: absolute;
+			left: var(--box-x, 3px);
+			top: var(--pbox-y, 5px);
+			box-sizing: border-box;
+			width: var(--box, 9px);
+			height: var(--box, 9px);
+			border: var(--dp, 1px) solid var(--line);
+			background: var(--panel-bg);
+		}
+		.prop-toggle::before, .prop-group.collapsed .prop-toggle::after {	/* '-' , and '|' of '+' */
+			content: '';
+			position: absolute;
+			background: var(--icon);
+		}
+		.prop-toggle::before { left: var(--dp, 1px); right: var(--dp, 1px); top: var(--box-mid, 3px); height: var(--dp, 1px); }
+		.prop-group.collapsed .prop-toggle::after { top: var(--dp, 1px); bottom: var(--dp, 1px); left: var(--box-mid, 3px); width: var(--dp, 1px); }
+
+		/* item row : gutter | name | value */
+		.prop-row {
+			display: flex;
+			align-items: stretch;
+			min-height: var(--prow, 19px);
+			border-bottom: 1px solid var(--border);
+			border-left: 14px solid var(--group-bg);
+		}
+		.prop-name {
+			flex: 0 0 var(--prop-name-width, 45%);
+			min-width: 0;
+			padding: 1px 4px;
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+			border-right: 1px solid var(--border);
+			cursor: default;
+		}
+		.prop-row.selected .prop-name { background: #0d6efd; color: #fff; }
+		.prop-row.prop-hidden { display: none !important; }
+		.prop-row.disabled .prop-name, .prop-row.disabled .prop-value * { color: var(--disabled-fg); }
+		.prop-value {
+			flex: 1 1 0;
+			min-width: 0;
+			display: flex;
+		}
+		.prop-value input, .prop-value select, .prop-value span {
+			flex: 1 1 auto;
+			min-width: 0;
+			width: 100%;
+			height: 100%;
+			padding: 1px 4px;
+			border: 0;
+			outline: 0;
+			border-radius: 0;
+			background: transparent;
+			color: var(--text);
+			user-select: text;
+		}
+		.prop-value span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+		/* drop-down button of a list : only while the mouse is over the item (or while it is being edited) */
+		.prop-value select { -webkit-appearance: none; appearance: none; }
+		/* the row keeps its height, with or without the drop-down button */
+		.prop-row { height: var(--prow, 19px); }
+		.prop-value select { min-height: 0; height: calc(var(--prow, 19px) - 1.5px); padding-top: 0; padding-bottom: 0; }
+		.prop-row.selected .prop-value input, .prop-row.selected .prop-value select { background-color: var(--input-bg); box-shadow: inset 0 0 0 1px var(--focus-ring); }
+		/* The button is only a picture on the right side : the native drop-down style is never used,
+		   so the text does not move at all when the button appears. */
+		.prop-row:hover .prop-value select, .prop-value select:focus {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ced4da' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+			background-repeat: no-repeat;
+			background-position: right 5px center;
+			background-size: 9px 6px;
+		}
+		/* Password : show / hide button (eye) at the right side, while the item is selected.
+		   The button of the web browser is not used : it appears only while a new text is being typed,
+		   and never again after the input has lost the focus. */
+		.prop-value input::-ms-reveal { display: none; }
+		.prop-reveal {
+			display: none;
+			flex: 0 0 24px;	/* fixed width : the glyphs of the two states are not the same width */
+			width: 24px;
+			align-self: stretch;
+			align-items: center;
+			justify-content: center;
+			padding: 0;
+			font-size: 11px;
+			color: var(--text-dim);
+			background: var(--input-bg);
+			cursor: default;
+		}
+		.prop-reveal:hover { color: var(--text); }
+		.prop-row.selected:not(.disabled) .prop-reveal { display: flex; }
+		/* drag the border between the names and the values */
+		#prop_splitter {
+			position: absolute;
+			top: 0;
+			bottom: 0;
+			width: 5px;
+			margin-left: -2px;
+			cursor: ew-resize;
+			z-index: 5;
+		}
+		#prop_grid_wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+	</style>
+</head>
+<body>
+	<div id="dock_content">
+		<div id="prop_grid_wrap">
+			<div id="prop_grid" class="dock-pixel-origin"></div>
+			<div id="prop_splitter"></div>
+		</div>
+		<div id="prop_desc">
+			<div id="prop_desc_name"></div>
+			<div id="prop_desc_text"></div>
+		</div>
+	</div>
+	<script>
+		// Property grid (called from C++)
+		//   Clear()                               : remove all
+		//   AddGroup(id, name, expand)            : add a group (expand : false = collapsed)
+		//   SetGroupName(id, name)                : change the name of a group
+		//   RemoveGroup(id)                       : remove a group with its items
+		//   AddItem(group, id, name, type, value, description, options)
+		//        type    : 'text', 'number', 'password', 'list', 'bool', 'readonly'
+		//        options : items of a 'list' (array, or a string separated by ';')
+		//   SetItem(id, value)                    : change the value (no event)
+		//   SetItemName(id, name)                 : change the name of an item
+		//   SetItemDescription(id, description)   : change the description of an item
+		//   EnableItem(id, enable)                : enable or disable the editing
+		//   ShowItem(id, show)                    : show or hide an item (a hidden item keeps its value)
+		//   ExpandGroup(group, expand)            : expand or collapse a group
+		//   SelectItem(id)                        : select an item (its description is shown)
+		//   Remove(id)                            : remove an item or a group
+		//   SetProperties({name: value, ...})     : simple read-only list in the group 'Selection'
+		// Events to C++ (when they are bound)
+		//   window.OnChanged(id, value)           : the value is changed by the user
+		function PropertyFind(cls, id) {
+			return $('#prop_grid').find('.' + cls).filter(function () { return this.getAttribute('data-id') === String(id); }).first();
+		}
+
+		function Clear() {
+			$('#prop_grid').empty();
+			$('#prop_desc_name, #prop_desc_text').text('');
+		}
+
+		function AddGroup(id, name, expand) {
+			var $group = PropertyFind('prop-group', id);
+			if (!$group.length) {
+				$group = $('<div class="prop-group"><div class="prop-group-head"><span class="prop-toggle"></span><span class="prop-group-name"></span></div><div class="prop-group-body"></div></div>');
+				$group.attr('data-id', id).appendTo('#prop_grid');
+			}
+			$group.find('.prop-group-name').text(name);
+			$group.toggleClass('collapsed', expand === false);
+			return $group;
+		}
+
+		function RemoveGroup(id) {
+			var $group = PropertyFind('prop-group', id);
+			if ($group.find('.prop-row.selected').length) $('#prop_desc_name, #prop_desc_text').text('');	// the description of its item
+			$group.remove();
+		}
+
+		function SetGroupName(id, name) {
+			PropertyFind('prop-group', id).find('.prop-group-name').text(name);
+		}
+
+		function AddItem(group, id, name, type, value, description, options) {
+			var $group = PropertyFind('prop-group', group);
+			if (!$group.length) $group = AddGroup(group, group, true);
+			PropertyFind('prop-row', id).remove();
+			type = type || 'text';
+			value = (value === undefined || value === null) ? '' : String(value);
+			var $row = $('<div class="prop-row"><div class="prop-name"></div><div class="prop-value"></div></div>');
+			$row.attr('data-id', id).attr('data-type', type).attr('data-description', description || '');
+			$row.find('.prop-name').text(name).attr('title', name);
+			var $value = $row.find('.prop-value'), $edit;
+			if (type === 'list' || type === 'bool') {
+				var items = (type === 'bool') ? ['True', 'False'] : (Array.isArray(options) ? options : String(options || '').split(';'));
+				$edit = $('<select></select>');
+				if (items.indexOf(value) < 0) items = [value].concat(items);
+				items.forEach(function (item) { $('<option></option>').text(item).val(item).appendTo($edit); });
+				$edit.val(value);
+			} else if (type === 'readonly') {
+				$edit = $('<span></span>').text(value);
+			} else {
+				$edit = $('<input spellcheck="false" autocomplete="off">').attr('type', (type === 'password') ? 'password' : (type === 'number') ? 'number' : 'text').val(value);
+			}
+			$edit.addClass('prop-edit').appendTo($value);
+			if (type === 'password') $('<i class="prop-reveal fa-solid fa-eye"></i>').appendTo($value);
+			$row.data('value', value);
+			$group.find('.prop-group-body').append($row);
+		}
+
+		function SetItem(id, value) {
+			var $row = PropertyFind('prop-row', id), $edit = $row.find('.prop-edit');
+			value = (value === undefined || value === null) ? '' : String(value);
+			if ($edit.is('span')) $edit.text(value);
+			else {
+				if ($edit.is('select') && !$edit.children().filter(function () { return this.value === value; }).length)
+					$('<option></option>').text(value).val(value).prependTo($edit);
+				$edit.val(value);
+			}
+			$row.data('value', value);
+		}
+
+		function EnableItem(id, enable) {
+			var $row = PropertyFind('prop-row', id);
+			$row.toggleClass('disabled', !enable).find('input, select').prop('disabled', !enable);
+		}
+
+		function SetItemName(id, name) {
+			var $row = PropertyFind('prop-row', id);
+			$row.find('.prop-name').text(name).attr('title', name);
+			if ($row.hasClass('selected')) $('#prop_desc_name').text(name);
+		}
+
+		function SetItemDescription(id, description) {
+			var $row = PropertyFind('prop-row', id);
+			$row.attr('data-description', description || '');
+			if ($row.hasClass('selected')) $('#prop_desc_text').text(description || '');
+		}
+
+		function ShowItem(id, show) {
+			var $row = PropertyFind('prop-row', id);
+			if (!show && $row.hasClass('selected')) {	// the hidden item is not selected any more
+				$row.removeClass('selected');
+				$('#prop_desc_name, #prop_desc_text').text('');
+			}
+			$row.toggleClass('prop-hidden', !show);
+		}
+
+		function ExpandGroup(group, expand) {
+			PropertyFind('prop-group', group).toggleClass('collapsed', !expand);
+		}
+
+		function SelectItem(id) {
+			var $row = PropertyFind('prop-row', id);
+			$('#prop_grid .prop-row').removeClass('selected');
+			if (!$row.length) return;
+			$row.addClass('selected').closest('.prop-group').removeClass('collapsed');
+			$('#prop_desc_name').text($row.find('.prop-name').text());
+			$('#prop_desc_text').text($row.attr('data-description'));
+		}
+
+		function Remove(id) {
+			PropertyFind('prop-row', id).remove();
+			PropertyFind('prop-group', id).remove();
+		}
+
+		function SetProperties(props) {
+			Remove('selection');
+			AddGroup('selection', 'Selection', true);
+			Object.keys(props).forEach(function (key) { AddItem('selection', 'selection.' + key, key, 'readonly', props[key], ''); });
+		}
+
+		// the value is changed by the user : tell C++ once
+		function PropertyCommit($row) {
+			var $edit = $row.find('.prop-edit');
+			if ($edit.is('span')) return;
+			var value = String($edit.val());
+			if ($row.data('value') === value) return;
+			$row.data('value', value);
+			if (window.OnChanged) window.OnChanged($row.attr('data-id'), value);
+		}
+
+		// password : show (true) or hide (false) the text
+		function PasswordReveal($row, show) {
+			$row.find('input.prop-edit').attr('type', show ? 'text' : 'password');
+			$row.find('.prop-reveal').toggleClass('fa-eye', !show).toggleClass('fa-eye-slash', show);
+		}
+
+		$('#prop_grid').on('mousedown', '.prop-reveal', function (e) {
+			// the eye button : the input keeps the focus (and gets it, when it is not focused yet)
+			e.preventDefault();
+			var $row = $(this).closest('.prop-row');
+			PasswordReveal($row, $row.find('input.prop-edit').attr('type') === 'password');
+			$row.find('input.prop-edit').focus();
+		}).on('focusout', '.prop-row[data-type="password"] input.prop-edit', function () {
+			PasswordReveal($(this).closest('.prop-row'), false);	// hidden again when the input is left
+		});
+
+		$('#prop_grid').on('click', '.prop-group-head', function () {
+			$(this).closest('.prop-group').toggleClass('collapsed');
+		}).on('mousedown focusin', '.prop-row', function () {
+			if (!$(this).hasClass('selected')) SelectItem($(this).attr('data-id'));
+		}).on('click', '.prop-name', function () {
+			$(this).closest('.prop-row').find('input:enabled, select:enabled').focus();
+		}).on('change', '.prop-edit', function () {
+			PropertyCommit($(this).closest('.prop-row'));
+		}).on('keydown', 'input.prop-edit', function (e) {
+			var $row = $(this).closest('.prop-row');
+			if (e.key === 'Enter') { PropertyCommit($row); this.select(); }
+			else if (e.key === 'Escape') { $(this).val($row.data('value')); this.select(); }
+		});
+
+		// border between the names and the values : drag to move
+		(function () {
+			var wrap = document.getElementById('prop_grid_wrap'), $splitter = $('#prop_splitter'), ratio = 0.45, drag = false;
+			function place() {
+				var grid = document.getElementById('prop_grid');
+				var gutter = 14, width = grid.clientWidth - gutter;
+				wrap.style.setProperty('--prop-name-width', (width * ratio) + 'px');
+				$splitter.css('left', (gutter + width * ratio) + 'px');
+			}
+			$splitter.on('mousedown', function (e) { drag = true; e.preventDefault(); });
+			$(document).on('mousemove', function (e) {
+				if (!drag) return;
+				var rect = document.getElementById('prop_grid').getBoundingClientRect();
+				ratio = Math.min(0.8, Math.max(0.2, (e.clientX - rect.left - 14) / (rect.width - 14)));
+				place();
+			}).on('mouseup', function () { drag = false; });
+			window.addEventListener('resize', place);
+			new MutationObserver(place).observe(document.getElementById('prop_grid'), {childList: true, subtree: true});
+			place();
+		})();
+
+		// the page is ready
+		$(document).ready(function () {
+			if (window.OnReady) window.OnReady();
+		});
+	</script>
+</body>
+</html>

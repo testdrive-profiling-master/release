@@ -1,0 +1,82 @@
+<html data-bs-theme="dark">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>
+	<link rel="stylesheet" type="text/css" href="theme.css">
+	<title>Information</title>
+	<style>
+		/* Information : popup window (DockPopup) at the center of the main window, a click anywhere closes it */
+		* {
+			box-sizing: border-box;
+			user-select: none;
+			font-family: "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", sans-serif;
+			font-size: 13px;
+		}
+		html, body {
+			height: 100%;
+			margin: 0;
+			overflow: hidden;
+		}
+		body {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			padding: 0 28px;
+			background: linear-gradient(var(--frame-bg-top), var(--panel-bg) 55%);
+			color: var(--text);
+			cursor: default;
+		}
+		/* logo (res/background.svg, 849 x 230) on the top */
+		#info_logo {
+			flex: 0 0 auto;
+			width: 100%;
+			height: auto;
+			margin-bottom: 14px;
+		}
+		#info_text { flex: 0 0 auto; line-height: 1.6; text-align: center; }
+		#info_title { font-size: 16px; font-weight: 600; color: var(--title-fg); }
+		#info_title span { margin-left: 6px; font-size: inherit; font-weight: 400; color: var(--accent); }
+		#info_title sup { font-size: 0.65em; font-weight: inherit; line-height: 0; }
+		#info_author { color: var(--text-dim); }
+	</style>
+</head>
+<body>
+	<img id="info_logo" src="res/background.svg" alt="">
+	<div id="info_text">
+		<div id="info_title">TestDrive Profiling Master 3<sup>rd</sup> Edition<span id="info_version"></span></div>
+		<div>Copyright (C) 2013~2026, All right reserved.</div>
+		<div id="info_author">HyungKi Jeong (clonextop@gmail.com)</div>
+	</div>
+	<script>
+		// Keys of the web browser which must not work in this program :
+		// Ctrl + mouse wheel (zoom), F3 (find), F7 (caret browsing)
+		window.addEventListener('wheel', function (e) {
+			if (e.ctrlKey) e.preventDefault();
+		}, {passive: false, capture: true});
+		window.addEventListener('keydown', function (e) {
+			if (e.key === 'F3' || e.key === 'F7' || e.keyCode === 114 || e.keyCode === 118) e.preventDefault();
+		}, true);
+
+		// Information window
+		//  C++ -> page : InfoSetVersion("v1.0")  (MainFrame::ShowInformation)
+		//  page -> C++ : window.PopupHide()  (bound by DockPopup)
+		// a click anywhere, or any of Esc / Enter / Space : close
+		// (a click outside of the window : DockPopup hides itself when another window is activated)
+		function InfoSetVersion(version) {
+			document.getElementById('info_version').textContent = version;
+		}
+		function Close() {
+			if (window.PopupHide) window.PopupHide();
+		}
+		window.addEventListener('mousedown', function (e) {
+			e.preventDefault();
+			Close();
+		});
+		window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+		window.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') Close();
+		});
+	</script>
+</body>
+</html>

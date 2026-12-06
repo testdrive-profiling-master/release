@@ -1,0 +1,257 @@
+<html data-bs-theme="dark">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>
+	<link rel="stylesheet" type="text/css" href="theme.css">
+	<script src="dist/jquery/jquery-3.6.0.min.js"></script>
+	<link href="dist/bootstrap/bootstrap.min.css" rel="stylesheet"/>
+	<link href="dist/fontawesome/css/all.min.css" rel="stylesheet"/>
+	<link rel="stylesheet" type="text/css" href="dock_panel.css">
+	<script src="dock_panel.js"></script>
+	<title>Explorer</title>
+	<style>
+		/* tree view */
+		#tree, #tree ul {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+		}
+		/* Children : indented, and connected to the parent with dotted lines.
+		   All sizes and positions are whole screen pixels (--dp, --row, --indent, ... : set by dock_panel.js),
+		   so the lines and the [+] boxes are sharp and all the same at a display scale like 125%. */
+		#tree ul {
+			position: relative;
+			margin-left: var(--line-x, 7px);
+			padding-left: var(--indent, 13px);
+		}
+		#tree ul::before {	/* vertical line : one piece for all the children, 1 pixel on / 1 pixel off */
+			content: '';
+			position: absolute;
+			left: 0;
+			top: 0;
+			bottom: 0;
+			width: var(--dp, 1px);
+			background: repeating-linear-gradient(to bottom, var(--line) 0, var(--line) var(--dp, 1px), transparent var(--dp, 1px), transparent calc(var(--dp, 1px) * 2));
+		}
+		#tree ul > li { position: relative; }
+		#tree ul > li::before {	/* horizontal line to the item : one piece, up to the [+] box */
+			content: '';
+			position: absolute;
+			left: calc(var(--indent, 13px) * -1);
+			top: var(--row-mid, 8px);
+			width: var(--indent, 13px);
+			height: var(--dp, 1px);
+			background: repeating-linear-gradient(to right, var(--line) 0, var(--line) var(--dp, 1px), transparent var(--dp, 1px), transparent calc(var(--dp, 1px) * 2));
+		}
+		#tree ul > li.leaf::before {	/* an item without the [+] box : up to its icon */
+			width: calc(var(--indent, 13px) + var(--toggle, 14px));
+		}
+		#tree ul > li:last-child::after {	/* the vertical line ends at the last item : the rest of it is hidden */
+			content: '';
+			position: absolute;
+			left: calc(var(--indent, 13px) * -1 - var(--dp, 1px));
+			top: calc(var(--row-mid, 8px) + var(--dp, 1px));
+			bottom: 0;
+			width: calc(var(--dp, 1px) * 3);
+			background: var(--panel-bg);
+		}
+		#tree li.collapsed > ul { display: none; }
+		.tree-row {
+			display: flex;
+			align-items: center;
+			height: var(--row, 17px);
+			padding-right: 4px;
+			border-radius: 3px;
+			white-space: nowrap;
+			cursor: default;
+		}
+		.tree-row:hover { background: var(--row-hover); }
+		.tree-row.selected { background: var(--row-selected); }
+		/* [+] / [-] box of an item which has children */
+		.tree-toggle {
+			position: relative;
+			flex: 0 0 auto;
+			align-self: stretch;
+			width: var(--toggle, 14px);
+		}
+		.tree-box {
+			position: absolute;
+			left: var(--box-x, 2px);
+			top: var(--box-y, 4px);
+			box-sizing: border-box;
+			width: var(--box, 9px);
+			height: var(--box, 9px);
+			border: var(--dp, 1px) solid var(--line);
+			background: var(--panel-bg);
+		}
+		.tree-box::before, .tree-box.plus::after {	/* '-' , and '|' of '+' */
+			content: '';
+			position: absolute;
+			background: var(--icon);
+		}
+		.tree-box::before { left: var(--dp, 1px); right: var(--dp, 1px); top: var(--box-mid, 3px); height: var(--dp, 1px); }
+		.tree-box.plus::after { top: var(--dp, 1px); bottom: var(--dp, 1px); left: var(--box-mid, 3px); width: var(--dp, 1px); }
+		.tree-toggle:hover .tree-box { border-color: var(--accent); }
+		.tree-icon { flex: 0 0 18px; width: 18px; margin: 0 4px 0 2px; text-align: center; }
+		.tree-text { flex: 0 0 auto; }
+		/* colors of the icons : soft tones for the dark background (the plain colors of Bootstrap are too strong on it) */
+		.tree-color-run      { color: #63c58a; }
+		.tree-color-screen   { color: #74a9f0; }
+		.tree-color-document { color: #9aa4ae; }
+		.tree-color-chart    { color: #e58b8b; }
+	</style>
+</head>
+<body>
+	<div id="dock_content">
+		<ul id="tree" class="dock-pixel-origin"></ul>
+	</div>
+	<script>
+		// Tree view (called from C++)
+		//   Clear()                              : remove all
+		//   Add(parent, id, text, icon, expand, comment) : add an item under 'parent' (id of an item, '' : top level)
+		//                                          icon   : 'folder', 'run', 'screen', 'document', 'chart', 'item', or css classes of Font Awesome
+		//                                          expand : shown expanded, when it has children
+		//                                          comment : comment of the item, given to window.OnSelect : a string, or an object of the texts by the language
+		//   Expand(id, expand)                   : expand(true) or collapse(false) an item
+		//   ExpandAll(expand)                    : all items
+		//   Select(id)                           : select an item (its parents are expanded)
+		//   Remove(id)                           : remove an item with its children
+		//   SetText(id, text)                    : change the text of an item
+		// Events to C++ (when they are bound)
+		//   window.OnSelect(id, comment)         : an item is selected by a click (not by a double click)
+		//   window.OnRun(id, text)               : an item without children is run : double click, or the enter key on the selected item
+		//                                          (C++ calls ProfilesView::OnCommand, when the item has a command string)
+		//   window.OnExpand(id, expand)          : an item is expanded or collapsed by the user (C++ keeps the state of the folders)
+		var TREE_ICONS = {
+			folder:   'fa-solid fa-folder text-warning',
+			run:      'fa-solid fa-circle-play tree-color-run',
+			screen:   'fa-solid fa-display tree-color-screen',
+			document: 'fa-solid fa-file-lines tree-color-document',
+			chart:    'fa-solid fa-chart-column tree-color-chart',
+			item:     'fa-solid fa-file tree-color-document'
+		};
+
+		function TreeItem(id) {
+			return $('#tree').find('li').filter(function () { return this.getAttribute('data-id') === String(id); }).first();
+		}
+
+		// [+] / [-] / nothing, by the children and the state
+		function TreeUpdateToggle($item) {
+			var hasChildren = $item.children('ul').children('li').length > 0;
+			var $toggle = $item.children('.tree-row').children('.tree-toggle');
+			$item.toggleClass('leaf', !hasChildren);
+			$toggle.html(!hasChildren ? '' : $item.hasClass('collapsed') ? '<span class="tree-box plus"></span>' : '<span class="tree-box"></span>');
+			var $icon = $item.children('.tree-row').children('.tree-icon').children('i');
+			if ($item.attr('data-icon') === 'folder')
+				$icon.toggleClass('fa-folder-open', hasChildren && !$item.hasClass('collapsed')).toggleClass('fa-folder', !hasChildren || $item.hasClass('collapsed'));
+		}
+
+		function Clear() {
+			$('#tree').empty();
+		}
+
+		function Add(parent, id, text, icon, expand, comment) {
+			if (TreeItem(id).length) { SetText(id, text); TreeItem(id).data('comment', comment || ''); return; }
+			var $parent = parent ? TreeItem(parent) : $();
+			var $list   = $parent.length ? $parent.children('ul') : $('#tree');
+			var $item   = $('<li></li>').attr('data-id', id).attr('data-icon', icon || 'item').data('comment', comment || '').toggleClass('collapsed', !expand);
+			var $row    = $('<div class="tree-row"><span class="tree-toggle"></span><span class="tree-icon"><i></i></span><span class="tree-text"></span></div>');
+			var name = icon || 'item';
+			$row.find('.tree-icon i').attr('class', TREE_ICONS.hasOwnProperty(name) ? TREE_ICONS[name] : name);
+			$row.find('.tree-text').text(text);
+			$item.append($row).append('<ul></ul>').appendTo($list);
+			TreeUpdateToggle($item);
+			if ($parent.length) TreeUpdateToggle($parent);
+		}
+
+		function Expand(id, expand) {
+			var $item = TreeItem(id);
+			if (!$item.length) return;
+			$item.toggleClass('collapsed', !expand);
+			TreeUpdateToggle($item);
+		}
+
+		function ExpandAll(expand) {
+			$('#tree').find('li').each(function () {
+				$(this).toggleClass('collapsed', !expand);
+				TreeUpdateToggle($(this));
+			});
+		}
+
+		function Select(id) {
+			var $item = TreeItem(id);
+			if (!$item.length) return;
+			$item.parents('li').each(function () {
+				$(this).removeClass('collapsed');
+				TreeUpdateToggle($(this));
+			});
+			$('#tree .tree-row').removeClass('selected');
+			$item.children('.tree-row').addClass('selected')[0].scrollIntoView({block: 'nearest'});
+		}
+
+		function Remove(id) {
+			var $item = TreeItem(id), $parent = $item.parent().closest('li');
+			$item.remove();
+			if ($parent.length) TreeUpdateToggle($parent);
+		}
+
+		function SetText(id, text) {
+			TreeItem(id).children('.tree-row').children('.tree-text').text(text);
+		}
+
+		// expand or collapse by the user
+		function Toggle($item) {
+			if (!$item.children('ul').children('li').length) return false;
+			var expand = $item.hasClass('collapsed');
+			Expand($item.attr('data-id'), expand);
+			if (window.OnExpand) window.OnExpand($item.attr('data-id'), expand);
+			return true;
+		}
+
+		// run an item : double click, or the enter key. (an item which has children is expanded or collapsed instead)
+		function Run($item) {
+			if (!$item.length) return;
+			if (!Toggle($item) && window.OnRun) window.OnRun($item.attr('data-id'), $item.children('.tree-row').children('.tree-text').text());
+		}
+
+		var SELECT_DELAY = 300;	// time(ms) to wait for the second click of a double click, before window.OnSelect
+		var select_timer = 0;
+
+		$('#tree').on('click', '.tree-toggle', function (e) {
+			e.stopPropagation();
+			Toggle($(this).closest('li'));
+		}).on('click', '.tree-row', function (e) {
+			var $item = $(this).closest('li');
+			$('#tree .tree-row').removeClass('selected');
+			$(this).addClass('selected');
+			// window.OnSelect is not called by a double click : it is called a little later (SELECT_DELAY),
+			// and canceled when the second click follows. (the item is shown selected at once)
+			clearTimeout(select_timer);
+			select_timer = 0;
+			if (e.originalEvent && e.originalEvent.detail > 1) return;	// the second click of a double click
+			select_timer = setTimeout(function () {
+				select_timer = 0;
+				if (window.OnSelect) window.OnSelect($item.attr('data-id'), $item.data('comment') || '');
+			}, SELECT_DELAY);
+		}).on('dblclick', '.tree-row', function (e) {
+			clearTimeout(select_timer);
+			select_timer = 0;
+			if ($(e.target).closest('.tree-toggle').length) return;
+			Run($(this).closest('li'));
+		});
+		// enter key : run the selected item
+		$(document).on('keydown', function (e) {
+			if (e.key !== 'Enter' || e.repeat || e.ctrlKey || e.altKey || e.shiftKey) return;
+			var $row = $('#tree .tree-row.selected').first();
+			if (!$row.length) return;
+			e.preventDefault();
+			Run($row.closest('li'));
+		});
+
+		// the page is ready
+		$(document).ready(function () {
+			if (window.OnReady) window.OnReady();
+		});
+	</script>
+</body>
+</html>

@@ -1,0 +1,426 @@
+/* Frame of the main window (index.html) */
+* {
+	user-select: none;
+	font-size: 12px;
+}
+
+/* The docked panels cover the padding of <html> (set by DockSetInsets). */
+html {
+	height: 100%;
+	box-sizing: border-box;
+	overflow: hidden;
+	background: var(--frame-bg);
+}
+
+html body {
+	position: relative;
+	height: 100%;
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--center-bg);
+}
+
+/* Background of the center : seen only while no document is docked there. */
+#background_image {
+	position: absolute;
+	max-width: none;
+	image-rendering: pixelated;
+	visibility: hidden;	/* not seen itself : it is drawn to the canvas '#background_ripple' (dock_main.js : BackgroundDraw) */
+}
+
+/* The background image is always seen by this canvas, on the place of '#background_image' (dock_main.js : BackgroundDraw) :
+   the plain image, or the image through the ripples of the mouse while they move. */
+#background_ripple {
+	position: absolute;
+	pointer-events: none;
+	image-rendering: pixelated;
+}
+
+/* small text at the right bottom of the background (DockManager::SetBackgroundText) */
+#background_text {
+	position: absolute;
+	right: 8px;
+	bottom: 6px;
+	max-width: 90%;
+	font-size: 12px;
+	color: var(--text-dim);
+	text-align: right;
+	white-space: pre-line;
+}
+
+/* Title bar : replacement of the native title bar of the main window. */
+#title_bar {
+	position: fixed;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 32px;
+	z-index: 1031;
+	display: flex;
+	align-items: center;
+	background: var(--title-bg);
+	color: var(--title-fg);
+	white-space: nowrap;
+}
+
+#title_bar, #title_bar span {
+	font-family: "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", sans-serif;
+	font-size: 12px;
+}
+
+/* inactive window */
+#title_bar.inactive #title_text, #title_bar.inactive #title_center, #title_bar.inactive #title_buttons button {
+	color: var(--title-fg-inactive) !important;
+}
+
+/* top edge : resize the window (not while maximized) */
+#title_resize {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 5px;
+	z-index: 10;
+	cursor: ns-resize;
+}
+
+/* corners : diagonal resize */
+#title_resize::before, #title_resize::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	width: 10px;
+	height: 100%;
+}
+
+#title_resize::before {
+	left: 0;
+	cursor: nwse-resize;
+}
+
+#title_resize::after {
+	right: 0;
+	cursor: nesw-resize;
+}
+
+#title_bar.maximized #title_resize {
+	display: none;
+}
+
+/* title area : the same color as the menu bar.
+   Its right edge is diagonal (wider at the bottom, joined to the menu bar), both ends of the diagonal are rounded (radius 12px). */
+#title_area {
+	position: relative;
+	flex: 0 1 auto;
+	min-width: 0;
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+	padding-right: 10px;
+	margin-right: 36px;
+	/* brighter toward the top (the same gradient as the diagonal edge below) */
+	background: linear-gradient(to bottom, var(--frame-bg-top) 0%, var(--frame-bg) 32%);
+}
+
+/* diagonal edge : 36 x 32 shape, filled with the background of #title_area */
+#title_area::after {
+	content: '';
+	position: absolute;
+	left: 100%;
+	top: 0;
+	width: 36px;
+	height: 100%;
+	/* the shape is a mask : its color is the gradient of #title_area (colors of theme.css) */
+	background: linear-gradient(to bottom, var(--frame-bg-top) 0%, var(--frame-bg) 32%);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 32' preserveAspectRatio='none'%3E%3Cpath d='M0,0 A12,12 0 0 1 9.6,4.8 L26.4,27.2 A12,12 0 0 0 36,32 L0,32 Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+
+#title_icon {
+	flex: 0 0 auto;
+	width: 23px;
+	height: 23px;
+	margin: 1px 6px 0 6px;
+}
+
+#title_text {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* additional text (DockManager::SetCaptionText) : center of the window */
+#title_center {
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	max-width: 40%;
+	display: flex;
+	align-items: center;
+	pointer-events: none;
+}
+#title_caption {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* logo on the left of the caption text (DockManager::SetCaptionText) : within 120 x 20 px, never enlarged */
+#title_logo {
+	flex: 0 0 auto;
+	max-width: 240px;
+	max-height: 24px;
+	width: auto;
+	height: auto;
+	margin-right: 6px;
+}
+
+/* Busy state (DockManager::SetBusy) : a light runs along the bottom of the title bar, and the close button is disabled. */
+#title_busy {
+	display: none;
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 2px;
+	overflow: hidden;
+	pointer-events: none;
+	background: rgba(13, 110, 253, 0.15);
+}
+
+#title_bar.busy #title_busy {
+	display: block;
+}
+
+#title_busy::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 30%;
+	background: linear-gradient(90deg, transparent, #0d6efd, transparent);
+	animation: title_busy_run 1.4s linear infinite;
+}
+
+@keyframes title_busy_run {
+	from { left: -30%; }
+	to   { left: 100%; }
+}
+
+#title_bar.busy #title_close {
+	opacity: 0.3;
+	pointer-events: none;
+}
+
+#title_buttons {
+	flex: 0 0 auto;
+	display: flex;
+	align-self: stretch;
+	margin-left: auto;
+}
+
+#title_buttons button {
+	width: 46px;
+	border: 0;
+	background: transparent;
+	color: var(--title-fg);
+	font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+	font-size: 10px;
+}
+
+#title_buttons button:hover {
+	background: var(--hover);
+}
+
+#title_buttons #title_close:hover {
+	background: #c42b1c;
+	color: #fff !important;
+}
+
+/* Menu bar : fixed below the title bar, the height of both is reported to C++ (DockSetMargin). */
+#menu_bar {
+	position: fixed;
+	left: 0;
+	right: 0;
+	top: 32px;
+	height: 28px;
+	z-index: 1030;
+	display: flex;
+	align-items: stretch;
+	background: var(--frame-bg);
+}
+
+#menu_bar button {
+	border: 0;
+	background: transparent;
+	padding: 0 10px;
+	color: var(--text);
+	margin: 2px 2px;
+	border-radius: 4px;
+}
+
+/* the first button of the right side */
+#menu_bar button.menu-right {
+	margin-left: auto;
+}
+
+/* disabled button (MenuEnable) */
+#menu_bar button:disabled {
+	opacity: 0.4;
+	pointer-events: none;
+}
+
+#menu_bar button:hover {
+	background: var(--hover);
+}
+
+/* language icon : 'A' (filled half) + '한' (outlined half), in place of 'fa-language' (A + 文).
+   The same height and vertical position as the glyphs of Font Awesome at 12px (about 10.5px high). */
+.icon-language {
+	display: inline-block;
+	height: 12px;
+	vertical-align: -1.5px;
+	box-sizing: border-box;
+	border: 1px solid var(--text);
+	border-radius: 2px;
+	/* filled left half : drawn by the box itself (a background of 'A' leaves a gap at the edge with a fractional DPI scale) */
+	background: linear-gradient(to right, var(--text) 50%, transparent 50%) border-box;
+	overflow: hidden;	/* (the baseline is the bottom edge) */
+	font-style: normal;
+}
+
+.icon-language b {
+	float: left;
+	width: 8px;
+	height: 10px;
+	font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+	font-size: 8px;
+	font-weight: 700;
+	line-height: 10px;
+	text-align: center;
+	color: var(--text);
+}
+
+.icon-language b:first-child {
+	color: var(--frame-bg);
+}
+
+/* '한' : the glyph of Hangul sits at the top of the line, moved down to the middle */
+.icon-language b:last-child {
+	position: relative;
+	top: 0px;
+}
+
+/* Status bar : fixed at the bottom of the main window, its height is reported to C++ (DockSetMargin). */
+#status_bar {
+	position: fixed;
+	left: 2px;	/* = FRAME_GAP of dock_main.js */
+	right: 2px;
+	bottom: 0;
+	height: 24px;
+	z-index: 1030;
+	display: flex;
+	align-items: center;
+	padding: 0 10px;
+	background: var(--frame-bg);
+	color: var(--text);
+	white-space: nowrap;
+}
+
+#status_bar span {
+	font-size: 12px;
+}
+
+#status_text {
+	flex: 1 1 auto;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* while the progress bar is shown : the text ends before the bar (which starts at 25%), with '...' */
+#status_bar:has(#status_progress.active) #status_text {
+	min-width: 0;
+	max-width: calc(25% - 20px);	/* (10px : left padding of the status bar, 10px : gap to the bar) */
+}
+
+/* Progress bar at the center of the status bar (SetProgress of dock_main.js) : bar (50% of the status bar) + text, hidden while not in use */
+#status_progress {
+	display: none;
+	position: absolute;
+	left: 25%;	/* the bar : half of the status bar, at its center */
+	width: 50%;
+	top: 0;
+	bottom: 0;
+	align-items: center;
+	pointer-events: none;
+}
+
+#status_progress.active {
+	display: flex;
+}
+
+#status_progress_track {
+	flex: 1 1 auto;
+	height: 10px;
+	box-sizing: border-box;
+	border: 1px solid var(--border-strong);
+	border-radius: 5px;
+	background: var(--panel-bg);
+	overflow: hidden;
+}
+
+/* while it is shown : a bright shadow around the bar grows and shrinks, once in 3 seconds */
+#status_progress.active #status_progress_track {
+	animation: status_progress_glow 3s ease-in-out infinite;
+}
+
+@keyframes status_progress_glow {
+	0%, 100% { box-shadow: 0 0 0 0 transparent; }
+	50%      { box-shadow: 0 0 3px 1px color-mix(in srgb, var(--accent-light) 50%, transparent); }
+}
+
+/* the filled part : a bright band runs along it */
+#status_progress_bar {
+	width: 0;
+	height: 100%;
+	background: linear-gradient(90deg, var(--accent) 0%, var(--accent-light) 50%, var(--accent) 100%) 0 0 / 200px 100% repeat-x;
+	transition: width 0.15s linear;
+}
+
+#status_progress.active #status_progress_bar {
+	animation: status_progress_run 1.5s linear infinite;
+}
+
+@keyframes status_progress_run {
+	from { background-position: 0 0; }
+	to   { background-position: 200px 0; }
+}
+
+/* the text : on the right of the bar, outside of its width */
+#status_progress_text {
+	position: absolute;
+	left: 100%;
+	top: 50%;
+	transform: translateY(-50%);
+	margin-left: 8px;
+	max-width: 20vw;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* mail address at the right end : opens the mail program (dock_main.js) */
+#status_mail {
+	flex: 0 0 auto;
+	margin-left: auto;	/* at the right end, also while the text is limited by the progress bar */
+	padding-left: 12px;
+	color: var(--accent);
+	text-decoration: none;
+	cursor: pointer;
+}
+
+#status_mail:hover {
+	text-decoration: underline;
+}

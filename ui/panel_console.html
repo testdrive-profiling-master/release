@@ -1,0 +1,276 @@
+<html data-bs-theme="dark">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>
+	<link rel="stylesheet" type="text/css" href="theme.css">
+	<script src="dist/jquery/jquery-3.6.0.min.js"></script>
+	<link href="dist/bootstrap/bootstrap.min.css" rel="stylesheet"/>
+	<link href="dist/fontawesome/css/all.min.css" rel="stylesheet"/>
+	<link rel="stylesheet" type="text/css" href="dock_panel.css">
+	<script src="dock_panel.js"></script>
+	<title>Output</title>
+	<style>
+		/* 'Ctrl+C' button at the right end of the title bar (tab bar, and the title bar of the floating window) :
+		   stops the program which is running (C++ : ConsoleBreak). Dim while no program is running. */
+		.console-break {
+			flex: 0 0 auto;
+			align-self: center;
+			height: 18px;
+			margin-left: 6px;
+			padding: 0 6px;
+			border: 1px solid var(--border-strong);
+			border-radius: 4px;
+			background: transparent;
+			color: var(--text);
+			font-size: 10px;
+			line-height: 16px;
+			white-space: nowrap;
+			cursor: default;
+		}
+		.console-break:hover { background: #c42b1c; border-color: #c42b1c; color: #fff; }
+		.console-break:disabled { opacity: 0.35; pointer-events: none; }
+		#dock_float_bar .console-break { margin-left: auto; margin-right: 6px; }
+		#dock_float_bar .console-break + #dock_float_maximize { margin-left: 0; }
+		/* console screen */
+		#dock_content {
+			display: flex;
+			flex-direction: column;
+			padding: 0;
+			overflow: hidden;
+			background: var(--console-bg);
+			color: #e9ecef;
+		}
+		/* output : scrolls */
+		#console_view {
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow: auto;
+			padding: 4px 8px;
+		}
+		/* command input : fixed at the bottom */
+		#console_input_row {
+			flex: 0 0 auto;
+			display: flex;
+			align-items: center;
+			padding: 3px 8px;
+			border-top: 1px solid var(--console-border);
+			background: var(--console-bar);
+		}
+		#console_prompt {
+			flex: 0 0 auto;
+			margin-right: 6px;
+			color: #23d18b;
+		}
+		#console_input {
+			flex: 1 1 auto;
+			min-width: 0;
+			border: 0;
+			outline: 0;
+			background: transparent;
+			color: #e9ecef;
+			caret-color: #e9ecef;
+			user-select: text;
+		}
+		#console_input::placeholder { color: #868e96; }
+		#console_input_row, #console_input_row * {
+			font-family: "Cascadia Code", Consolas, "Malgun Gothic", monospace;
+			font-size: 13px;
+			line-height: 1.4;
+		}
+		#console, #console * {
+			font-family: "Cascadia Code", Consolas, "Malgun Gothic", monospace;
+			font-size: 13px;
+			line-height: 1.4;
+			user-select: text;
+		}
+		#console .line {
+			min-height: 1.4em;
+			white-space: pre-wrap;
+			word-break: break-all;
+		}
+		#console .link {
+			color: #4c9be8;
+			text-decoration: underline;
+			cursor: pointer;
+		}
+		#console .link:hover { filter: brightness(1.3); }
+		#console ::selection { background: #264f78; }
+		#console_view::-webkit-scrollbar { width: 12px; height: 12px; }
+		#console_view::-webkit-scrollbar-thumb { background: #9aa0a6; border-radius: 5px; border: 2px solid var(--console-bar); }
+		#console_view::-webkit-scrollbar-thumb:hover { background: #c8ccd0; }
+		#console_view::-webkit-scrollbar-thumb:active { background: #e8eaed; }
+		#console_view::-webkit-scrollbar-corner { background: var(--console-bar); }
+		#console_view::-webkit-scrollbar-track { background: var(--console-bar); }
+	</style>
+</head>
+<body>
+	<div id="dock_content">
+		<div id="console_view">
+			<div id="console"></div>
+		</div>
+		<!-- command input : Enter = run (C++ : ConsoleCommand), Up/Down = history, Esc = clear the line -->
+		<div id="console_input_row">
+			<span id="console_prompt">&gt;</span>
+			<input type="text" id="console_input" placeholder="Type command..." spellcheck="false" autocomplete="off">
+		</div>
+	</div>
+	<script>
+		// Console output (called from C++)
+		//   Write("text")     : raw text. '\n' new line, '\r' rewrite the current line,
+		//                       ANSI color codes : ESC[0m reset, ESC[1m bold, ESC[30~37m / ESC[90~97m color, ESC[40~47m background
+		//                       hyperlink (OSC 8) : ESC]8;;link ESC\ text ESC]8;; ESC\ , a click calls C++ ConsoleLink(link)
+		//   Clear()           : erase all
+		//   SetPlaceholder("text") : gray text of the empty command input, by the language
+		//   AppendLog("text") : one line with the time
+		var CONSOLE_MAX_LINES = 5000;
+		var CONSOLE_COLORS = [
+			'#000000', '#cd3131', '#0dbc79', '#e5e510', '#4c9be8', '#d670d6', '#11a8cd', '#e5e5e5',
+			'#9aa0a6', '#f14c4c', '#23d18b', '#f5f543', '#74b3f5', '#e391e3', '#29b8db', '#ffffff'
+		];
+		var con_line    = null;	// current line (null : the next text starts a new line)
+		var con_style   = {fg: null, bg: null, bold: false};
+		var con_link    = null;	// hyperlink of the following text (null : plain text)
+		var con_pending = '';	// escape sequence, not completed yet
+
+		function SetPlaceholder(text) {
+			document.getElementById('console_input').setAttribute('placeholder', text);
+		}
+
+		function NewLine() {
+			var con = document.getElementById('console');
+			con_line = document.createElement('div');
+			con_line.className = 'line';
+			con.appendChild(con_line);
+			while (con.childNodes.length > CONSOLE_MAX_LINES) con.removeChild(con.firstChild);
+		}
+
+		function PutText(text) {
+			if (!text) return;
+			if (!con_line) NewLine();
+			var span = document.createElement(con_link !== null ? 'a' : 'span');
+			if (con_link !== null) {
+				span.className = 'link';
+				span.setAttribute('data-link', con_link);
+				span.title = con_link;
+			}
+			if (con_style.fg !== null) span.style.color = CONSOLE_COLORS[con_style.fg];
+			if (con_style.bg !== null) span.style.backgroundColor = CONSOLE_COLORS[con_style.bg];
+			if (con_style.bold) span.style.fontWeight = 'bold';
+			span.textContent = text;
+			con_line.appendChild(span);
+		}
+
+		function ConsoleSetStyle(codes) {
+			(codes === '' ? ['0'] : codes.split(';')).forEach(function (code) {
+				var n = parseInt(code, 10) || 0;
+				if (n === 0) con_style = {fg: null, bg: null, bold: false};
+				else if (n === 1) con_style.bold = true;
+				else if (n === 22) con_style.bold = false;
+				else if (n >= 30 && n <= 37) con_style.fg = n - 30;
+				else if (n >= 90 && n <= 97) con_style.fg = n - 90 + 8;
+				else if (n === 39) con_style.fg = null;
+				else if (n >= 40 && n <= 47) con_style.bg = n - 40;
+				else if (n >= 100 && n <= 107) con_style.bg = n - 100 + 8;
+				else if (n === 49) con_style.bg = null;
+			});
+		}
+
+		function Write(text) {
+			var view   = document.getElementById('console_view');
+			var follow = view.scrollTop + view.clientHeight >= view.scrollHeight - 4;
+			text = con_pending + String(text);
+			con_pending = '';
+			var cut = text.match(/\x1b(\[[0-9;?]*|\][^\x07\x1b]*\x1b?)?$/);
+			if (cut) {
+				con_pending = cut[0];
+				text = text.substring(0, text.length - cut[0].length);
+			}
+			var token = /\x1b\[([0-9;?]*)([A-Za-z])|\x1b\]([^\x07\x1b]*)(?:\x07|\x1b\\)|\r\n|\n|\r/g, last = 0, m;
+			while ((m = token.exec(text)) !== null) {
+				PutText(text.substring(last, m.index));
+				last = token.lastIndex;
+				if (m[0] === '\n' || m[0] === '\r\n') {
+					if (!con_line) NewLine();
+					con_line = null;
+				} else if (m[0] === '\r') {
+					if (con_line) con_line.textContent = '';
+				} else if (m[3] !== undefined) {
+					// OSC 8 hyperlink : "8;params;link" (empty link : end of the hyperlink)
+					var osc = m[3].match(/^8;[^;]*;(.*)$/);
+					if (osc) con_link = osc[1] !== '' ? osc[1] : null;
+				} else if (m[2] === 'm') {
+					ConsoleSetStyle(m[1]);
+				}
+			}
+			PutText(text.substring(last));
+			if (follow) view.scrollTop = view.scrollHeight;
+		}
+
+		function Clear() {
+			document.getElementById('console').textContent = '';
+			con_line    = null;
+			con_pending = '';
+			con_style   = {fg: null, bg: null, bold: false};
+			con_link    = null;
+		}
+
+		function AppendLog(text) {
+			Write((con_line ? '\n' : '') + '\x1b[90m' + new Date().toLocaleTimeString() + '\x1b[0m ' + text + '\n');
+		}
+
+		// the page is ready : C++ sends the text printed before this
+		// called from C++ (ConsoleView::SetRunning) : a program is running, or not. The 'Ctrl+C' button works only while it runs.
+		function SetRunning(running) {
+			$('.console-break').prop('disabled', !running);
+		}
+
+		$(document).ready(function () {
+			// 'Ctrl+C' button : at the right side of the tab bar (on the left of the pin button), and of the title bar of the floating
+			// window (before its window buttons). The bars are made by dock_panel.js, before this.
+			var break_button = '<button type="button" class="console-break" title="Stop the running program" disabled>Ctrl+C</button>';
+			$('#dock_pin').before(break_button);
+			$('#dock_float_maximize').before(break_button);
+			$('.console-break').on('mousedown dblclick', function (e) {
+				e.stopPropagation();	// (not a drag of the panel)
+			}).on('click', function () {
+				if (window.ConsoleBreak) window.ConsoleBreak();
+			});
+
+			if (window.OnReady) window.OnReady();
+
+			var history = [], historyPos = 0, $input = $('#console_input');
+			$input.on('keydown', function (e) {
+				if (e.key === 'Enter') {
+					var command = $input.val().trim();
+					$input.val('');
+					if (!command) return;
+					if (history[history.length - 1] !== command) history.push(command);
+					if (history.length > 200) history.shift();
+					historyPos = history.length;
+					// (the command is not printed to the console : only its output is shown)
+					if (window.ConsoleCommand) window.ConsoleCommand(command);
+				} else if (e.key === 'ArrowUp') {
+					if (historyPos > 0) $input.val(history[--historyPos]);
+					e.preventDefault();
+				} else if (e.key === 'ArrowDown') {
+					if (historyPos < history.length) historyPos++;
+					$input.val(historyPos < history.length ? history[historyPos] : '');
+					e.preventDefault();
+				} else if (e.key === 'Escape') {
+					$input.val('');
+					historyPos = history.length;
+				}
+			});
+			// hyperlink click : C++ ConsoleLink (not while selecting the text)
+			$('#console').on('click', '.link', function (e) {
+				e.preventDefault();
+				if (String(window.getSelection())) return;
+				if (window.ConsoleLink) window.ConsoleLink(this.getAttribute('data-link'));
+			});
+			$('#console_view').on('mouseup', function () {
+				if (!String(window.getSelection())) $input.focus();
+			});
+		});
+	</script>
+</body>
+</html>

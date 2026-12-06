@@ -1,0 +1,46 @@
+/* Colors of the program (dark). Every page links this file before its own style, and uses the colors only by these variables.
+   (Bootstrap : <html data-bs-theme="dark"> in each page) */
+:root {
+	color-scheme: dark;				/* scroll bars and lists of the web browser */
+	/* frame of the main window : title bar, menu bar, status bar */
+	--frame-bg: #2b3035;			/* menu bar, status bar, title area, gap between the panels */
+	--frame-bg-top: #444a51;		/* top of the gradient of the title area */
+	--center-bg: #1a1d20;			/* center of the main window, while no document is docked */
+	--title-bg: #1a1d20;			/* title bar */
+	--title-fg: #e9ecef;
+	--title-fg-inactive: #7d848c;
+	/* common */
+	--text: #dee2e6;
+	--text-dim: #868e96;
+	--disabled-fg: #5c636a;
+	--icon: #ced4da;				/* small glyphs : close button of a tab, +/- of a box */
+	--accent: #4d94ff;
+	--accent-light: #a8cbff;		/* bright part of the progress bar, and its glow */
+	--hover: rgba(255, 255, 255, 0.1);
+	--hover-weak: rgba(255, 255, 255, 0.07);
+	--separator: rgba(255, 255, 255, 0.18);
+	--border: #3a4047;
+	--border-strong: #495057;
+	--line: #6c757d;				/* tree lines, outline of the +/- boxes */
+	/* dock panels */
+	--panel-bg: #212529;
+	--header-bg: #2b3035;			/* tab bar, auto hide bar */
+	--tab-fg: #9aa0a6;				/* inactive tab */
+	--row-hover: #2b3035;
+	--row-selected: #1d3b66;
+	--group-bg: #2b3035;			/* group header of the property grid */
+	--group-fg: #adb5bd;
+	--desc-bg: #1a1d20;				/* description of the property grid */
+	--input-bg: #121416;				/* value being edited */
+	--focus-ring: #3d7bd9;
+	/* console */
+	--console-bg: #1a1d20;
+	--console-bar: #212529;			/* command input, scroll bar */
+	--console-border: #343a40;
+	/* popup menu (menu_project.html) */
+	--menu-bg: #2b3035;
+	--menu-border: #495057;
+	--menu-recent-bg: #1a1d20;
+	--menu-hover-bg: #1d3b66;
+	--menu-hover-border: #3d7bd9;
+}

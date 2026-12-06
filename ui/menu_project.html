@@ -1,0 +1,238 @@
+<html data-bs-theme="dark">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>
+	<link rel="stylesheet" type="text/css" href="theme.css">
+	<script src="dist/jquery/jquery-3.6.0.min.js"></script>
+	<link href="dist/fontawesome/css/all.min.css" rel="stylesheet"/>
+	<title>Project</title>
+	<style>
+		/* 'Project' menu : popup window (DockPopup) shown under the 'Project' button of the menu bar */
+		* {
+			box-sizing: border-box;
+			user-select: none;
+			font-family: "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", sans-serif;
+			font-size: 12px;
+		}
+		html, body {
+			height: 100%;
+			margin: 0;
+			overflow: hidden;
+		}
+		body {
+			display: flex;
+			flex-direction: column;
+			background: var(--menu-bg);
+			color: var(--text);
+			cursor: default;
+		}
+		#menu_body {
+			flex: 1 1 auto;
+			min-height: 0;
+			display: flex;
+			margin: 4px 4px 0 4px;
+			border: 1px solid var(--menu-border);
+			background: var(--panel-bg);
+		}
+		/* left : commands */
+		#menu_commands {
+			flex: 0 0 104px;
+			padding: 4px;
+			border-right: 1px solid var(--menu-border);
+		}
+		.menu-command {
+			display: flex;
+			align-items: center;
+			height: 40px;
+			padding: 0 6px;
+			border: 1px solid transparent;
+			border-radius: 3px;
+		}
+		.menu-command i {
+			flex: 0 0 30px;
+			font-size: 22px;
+			color: #e9a23b;
+		}
+		.menu-command:hover, .recent-item:hover {
+			background: var(--menu-hover-bg);
+			border-color: var(--menu-hover-border);
+		}
+		.menu-command.disabled, .menu-command.disabled i {
+			color: var(--disabled-fg);
+			pointer-events: none;
+		}
+		#menu_commands hr {
+			margin: 3px 0;
+			border: 0;
+			border-top: 1px solid var(--menu-border);
+		}
+		/* right : recent projects */
+		#menu_recent {
+			flex: 1 1 auto;
+			min-width: 0;
+			display: flex;
+			flex-direction: column;
+			background: var(--menu-recent-bg);
+		}
+		#recent_title {
+			flex: 0 0 auto;
+			padding: 5px 8px;
+			font-weight: 600;
+			border-bottom: 1px solid var(--menu-border);
+		}
+		#recent_list {
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow-y: auto;
+			padding: 2px;
+		}
+		.recent-item {
+			padding: 4px 6px;
+			border: 1px solid transparent;
+			border-radius: 3px;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.recent-item u { margin-right: 4px; }
+		#recent_empty { padding: 6px 8px; color: var(--disabled-fg); }
+		/* bottom : exit */
+		#menu_bottom {
+			flex: 0 0 auto;
+			display: flex;
+			justify-content: flex-end;
+			padding: 4px;
+		}
+		#menu_exit {
+			display: flex;
+			align-items: center;
+			height: 22px;
+			padding: 0 8px;
+			border: 1px solid var(--border-strong);
+			border-radius: 3px;
+			background: var(--panel-bg);
+		}
+		#menu_exit i { margin-right: 5px; }
+		#menu_exit:hover { background: var(--menu-hover-bg); border-color: var(--menu-hover-border); }
+		/* resize grip : right bottom corner, the only place to resize the popup (window.PopupResize) */
+		#menu_bottom { padding-right: 16px; }
+		#menu_grip {
+			position: fixed;
+			right: 0;
+			bottom: 0;
+			box-sizing: content-box;
+			width: 11px;
+			height: 11px;
+			padding: 0 3px 3px 0;
+			cursor: nwse-resize;
+			background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M9.6 1.4L1.4 9.6M9.6 5L5 9.6M9.6 8.6L8.6 9.6' fill='none' stroke='%23868e96' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") content-box no-repeat;
+		}
+	</style>
+</head>
+<body>
+	<div id="menu_body">
+		<div id="menu_commands">
+			<div class="menu-command" id="menu_open"><i class="fa-solid fa-folder-open"></i><span id="text_open">Open(<u>O</u>)...</span></div>
+			<hr>
+			<div class="menu-command" id="menu_close"><i class="fa-solid fa-folder-closed"></i><span id="text_close">Close(<u>C</u>)</span></div>
+		</div>
+		<div id="menu_recent">
+			<div id="recent_title">Recent Projects</div>
+			<div id="recent_list"></div>
+		</div>
+	</div>
+	<div id="menu_grip" title="Resize"></div>
+	<div id="menu_bottom">
+		<div id="menu_exit"><i class="fa-solid fa-xmark"></i><span id="text_exit">Exit(<u>X</u>)</span></div>
+	</div>
+	<script>
+		// Keys of the web browser which must not work in this program :
+		// Ctrl + mouse wheel (zoom), F3 (find), F7 (caret browsing)
+		window.addEventListener('wheel', function (e) {
+			if (e.ctrlKey) e.preventDefault();
+		}, {passive: false, capture: true});
+		window.addEventListener('keydown', function (e) {
+			if (e.key === 'F3' || e.key === 'F7' || e.keyCode === 114 || e.keyCode === 118) e.preventDefault();
+		}, true);
+
+		// 'Project' menu
+		//  C++ -> page : ProjectMenuSet({opened, recent:[{path, title}, ...], text:{open, close, exit, recent, empty}})
+		//  page -> C++ : window.ProjectCommand('open' | 'close' | 'exit'), window.ProjectCommand('recent', index)
+		//                window.PopupHide()  (bound by DockPopup)
+		// Keys : O / C / X, 1 ~ 9 (recent project), Esc (close the menu)
+		var recent_count = 0;
+
+		// 'Open(&O)...' -> 'Open(<u>O</u>)...'
+		function MenuLabel($element, text) {
+			var index = text.indexOf('&');
+			$element.empty();
+			if (index < 0 || index + 1 >= text.length) { $element.text(text); return; }
+			$element.append(document.createTextNode(text.substring(0, index)));
+			$('<u></u>').text(text.charAt(index + 1)).appendTo($element);
+			$element.append(document.createTextNode(text.substring(index + 2)));
+		}
+
+		// 'D:\Project\a\b\project.profile' -> 'D:\Project\...\project.profile'
+		function ShortPath(path) {
+			var parts = String(path).split(/[\\/]/);
+			if (parts.length <= 3) return path;
+			return parts[0] + '\\' + parts[1] + '\\...\\' + parts[parts.length - 1];
+		}
+
+		function ProjectMenuSet(state) {
+			var text = state.text || {};
+			if (text.open) MenuLabel($('#text_open'), text.open);
+			if (text.close) MenuLabel($('#text_close'), text.close);
+			if (text.exit) MenuLabel($('#text_exit'), text.exit);
+			if (text.recent) $('#recent_title').text(text.recent);
+			$('#menu_close').toggleClass('disabled', !state.opened);
+			var $list = $('#recent_list').empty();
+			recent_count = (state.recent || []).length;
+			(state.recent || []).forEach(function (recent, index) {
+				// 'title (path)', only the path when the title is the same as the path or as its file name (or empty)
+				var path  = (typeof recent === 'string') ? recent : (recent.path || '');
+				var title = (typeof recent === 'string') ? '' : (recent.title || '');
+				var name  = String(path).split(/[\\/]/).pop();
+				var same  = !title || title.toLowerCase() === String(path).toLowerCase() || title.toLowerCase() === name.toLowerCase();
+				var label = same ? ShortPath(path) : (title + ' (' + ShortPath(path) + ')');
+				var $item = $('<div class="recent-item"></div>').attr('title', path).attr('data-index', index).appendTo($list);
+				$('<u></u>').text(index + 1).appendTo($item);
+				$item.append(document.createTextNode(label));
+			});
+			if (!recent_count) $('<div id="recent_empty"></div>').text(text.empty || '(none)').appendTo($list);
+		}
+
+		function Command(name, index) {
+			if (window.PopupHide) window.PopupHide();
+			if (window.ProjectCommand) window.ProjectCommand(name, (index === undefined) ? -1 : index);
+		}
+
+		$('#menu_open').on('click', function () { Command('open'); });
+		$('#menu_close').on('click', function () { if (!$(this).hasClass('disabled')) Command('close'); });
+		$('#menu_exit').on('click', function () { Command('exit'); });
+		$('#recent_list').on('click', '.recent-item', function () { Command('recent', parseInt($(this).attr('data-index'), 10)); });
+		$(document).on('keydown', function (e) {
+			var key = e.key.toLowerCase();
+			if (key === 'escape') { if (window.PopupHide) window.PopupHide(); }
+			else if (key === 'o') Command('open');
+			else if (key === 'c') { if (!$('#menu_close').hasClass('disabled')) Command('close'); }
+			else if (key === 'x') Command('exit');
+			else if (key >= '1' && key <= '9' && parseInt(key, 10) <= recent_count) Command('recent', parseInt(key, 10) - 1);
+			else return;
+			e.preventDefault();
+		}).on('contextmenu dragstart', function (e) { e.preventDefault(); });
+
+		// resize grip : the native resize takes over from the mouse down
+		$('#menu_grip').on('mousedown', function (e) {
+			if (e.button !== 0) return;
+			e.preventDefault();
+			if (window.PopupResize) window.PopupResize();
+		});
+
+		// the popup is shown (DockPopup::Show) : ready for the keys
+		function PopupShown() {
+			window.focus();
+		}
+	</script>
+</body>
+</html>
