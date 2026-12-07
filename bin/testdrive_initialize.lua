@@ -81,21 +81,6 @@ function RequireMingwPackage(package_name)
 	end
 end
 
--- Most recent required package
-RequireMingwPackage("mingw-w64-ucrt-x86_64-libevent")				-- 2024/8
-RequireMingwPackage("mingw-w64-ucrt-x86_64-tgui")					-- 2024/8
-RequireMingwPackage("mingw-w64-ucrt-x86_64-enet")					-- 2024/9
-RequireMingwPackage("mingw-w64-ucrt-x86_64-nodejs")					-- 2024/10
-RequireMingwPackage("mingw-w64-ucrt-x86_64-7zip")
-RequireMingwPackage("mingw-w64-ucrt-x86_64-gtk3")
-RequireMingwPackage("base-devel")									-- 2026/3
-RequireMingwPackage("mingw-w64-ucrt-x86_64-meson")
-RequireMingwPackage("cpio")
-RequireMingwPackage("mingw-w64-ucrt-x86_64-llvm")					-- 2026/4
-RequireMingwPackage("mingw-w64-ucrt-x86_64-lld")
-RequireMingwPackage("mingw-w64-ucrt-x86_64-git")
-RequireMingwPackage("mingw-w64-ucrt-x86_64-lua54")
-
 do	-- should delete this later
 	local banned_path = String()
 	banned_path:GetEnvironment("TESTDRIVE_DIR")

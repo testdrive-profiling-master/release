@@ -24,7 +24,6 @@ pacman -S --noconfirm mingw-w64-ucrt-x86_64-git
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-putty
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-zlib
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-gmp
-pacman -S --noconfirm mingw-w64-ucrt-x86_64-gtk2
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-gtk3
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-wget
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-gflags
@@ -38,7 +37,6 @@ pacman -S --noconfirm mingw-w64-ucrt-x86_64-gdb
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-make
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-tbb
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-tcl
-pacman -S --noconfirm mingw-w64-ucrt-x86_64-tgui
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-tk
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-libevent
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-libvorbis
@@ -84,7 +82,7 @@ pacman -S --noconfirm mingw-w64-ucrt-x86_64-enchant
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-enet
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-nlohmann-json
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-doxygen
-pacman -S --noconfirm mingw-w64-ucrt-x86_64-lua54
+pacman -S --noconfirm mingw-w64-ucrt-x86_64-lua
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-lua-luarocks
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-pdf2djvu
 pacman -S --noconfirm mingw-w64-ucrt-x86_64-qrencode
