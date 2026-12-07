@@ -52,15 +52,15 @@ System.Execute("setup_eclipse.bat", "", ".\\", nil)
 -------------------------------------------------------
 local __installed_package = {}
 do
-	local	sList	= String(exec("pacman -Q"))
+	local	sPath	= "msys64/var/lib/pacman/local"
 	
-	while (sList.TokenizePos >= 0) do
-		local	sPackage	= sList:Tokenize("\r\n")
-		sPackage:Trim(" ")
-		sPackage:CutBack(" ", true)
-		
-		if sPackage:Length() > 0 then
-			__installed_package[#__installed_package + 1] = sPackage.s
+	if lfs.IsExist(sPath) then
+		for sFolder in lfs.dir(sPath) do
+			local	sPackage	= sFolder:match("^(.*)%-[^%-]+%-[^%-]+$")
+			
+			if sPackage ~= nil then
+				__installed_package[#__installed_package + 1] = sPackage
+			end
 		end
 	end
 end
