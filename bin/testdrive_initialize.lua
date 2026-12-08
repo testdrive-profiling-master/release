@@ -34,13 +34,6 @@ function CreateMemory(mem_size, mem_name)
 	end
 end
 
--- Failure should be handled with an error
-function RunProfile(filename)
-	if System.RunProfile(filename) == false then
-		error("Can't Run profile script : " .. filename)
-	end
-end
-
 -------------------------------------------------------
 -- initialization for TestDrive Profiling Master
 -------------------------------------------------------
