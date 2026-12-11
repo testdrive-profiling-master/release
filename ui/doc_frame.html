@@ -45,6 +45,7 @@
 		//   DocFrameBind(name)    : a function is bound after the page is loaded : define it in the page
 		// to C++
 		//   window.DocFramePage() : this frame page is loaded -> the address of the page of the document
+		//   window.DocFramePageReady() : the page of the document is loaded in the frame (Document::OnReady)
 		var DocFrame       = document.getElementById('doc_frame');
 		var DocFrameLoaded = false;		// the page of the document is loaded
 		var DocFrameQueue  = [];		// scripts to run when it is loaded
@@ -80,6 +81,7 @@
 			var queue = DocFrameQueue;
 			DocFrameQueue = [];
 			queue.forEach(DocFrameRun);
+			if (window.DocFramePageReady) window.DocFramePageReady();	// C++ : Document::OnReady()
 		});
 
 		$(document).ready(function () {
