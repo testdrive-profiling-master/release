@@ -32,6 +32,8 @@
 		"no_project_to_run" : "No project to run.",
 		"memory_already_exist" : "The memory model with the same name already exists.",
 		"memory_create" : "Create memory model",
-		"memory_creation_faild" : "Memory model creation is failed."
+		"memory_creation_faild" : "Memory model creation is failed.",
+		"script_another_running" : "Another script is running now.",
+		"script_nested_call" : "Nested script call : "
 	}
 }

@@ -32,6 +32,8 @@
 		"no_project_to_run" : "실행할 프로젝트가 없습니다.",
 		"memory_already_exist" : "이미 동일한 이름을 가지는 메모리 모델이 존재합니다.",
 		"memory_create" : "메모리 모델 생성",
-		"memory_creation_faild" : "메모리 모델 생성이 실패했습니다."
+		"memory_creation_faild" : "메모리 모델 생성이 실패했습니다.",
+		"script_another_running" : "다른 스크립트가 이미 실행 중입니다.",
+		"script_nested_call" : "중복된 스크립트 호출 : "
 	}
 }

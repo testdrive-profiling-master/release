@@ -44,6 +44,17 @@
 extern "C" {
 #endif
 
+interface ITDPropertyItem
+{
+	virtual const string &ID(void) const			   = 0;
+	virtual const string &Group(void) const			   = 0;
+	virtual const string &Value(void) const			   = 0;
+	virtual void		  SetValue(const char *sValue) = 0;
+	virtual void		  Enable(bool bEnable = true)  = 0;
+	virtual void		  Show(bool bShow = true)	   = 0;
+	virtual bool		  IsShown(void) const		   = 0;
+};
+
 typedef enum {
 	COLORTYPE_ALPHA,		   // A8
 	COLORTYPE_LUMINANCE,	   // L8
@@ -153,13 +164,16 @@ interface ITDSystem
 	virtual void LogInfo(const char *sFormat, ...)					  = 0; // put info log message to the output window
 	virtual void LogWarning(const char *sFormat, ...)				  = 0; // put warning log message to the output window
 	virtual void LogError(const char *sFormat, ...)					  = 0; // put error log message to the output window
-	virtual bool RunProfile(const char *sFileName)					  = 0; // run *.profile/sp file
+	*/
+	virtual bool RunScript(const char *sFileName)					  = 0; // run *.profile/sp file
+	/*
 	virtual int	 ExecuteFile(
 		const char *sFileName, const char *sArg, TD_REDIRECT_LOG func, const char *sWorkDir, ...) = 0; // run *.exe/com/bat file
 	// virtual ITDImplSystem* GetImplementation(void) = 0;							// get current system application implementation
 	// virtual ITDDocument* GetDocument(const char* sName) = 0;						// get document named as 'sName'
-	// virtual ITDMemory* GetMemory(const char* sName = NULL, bool bForced = false) = 0;		// get system memory named as 'sName', if(sName
-	// == NULL) get first system memory, if(can't find memory && bForced) return new memory
+	 */
+	virtual ITDMemory *GetMemory(const char *sName = NULL) = 0; // get system memory named as 'sName', if(sName == NULL) get first system memory
+	/*
 	virtual double GetElapsedTime(LONGLONG & llPrevTime) = 0; // get elapsed time from llPrevTime
 	// virtual ITDMail* CreateMail(void) = 0;										// create e-mail interface : must call ITDMail::Release when
 	// process is terminated virtual ITDMovie* CreateMovieInterface(void) = 0;								// create movie generator interface :
@@ -185,108 +199,93 @@ interface ITDSystem
 	virtual bool SearchSubPathFile(
 		const char *sSearchPath, const char *sFileName, SEARCH_FILE_FUNCTION SearchFunc, void *pData) = 0; // search sub-tree path
 */
-	virtual int			GetConfigInt(const char *sKey, int iDefault = 0)	 = 0;
-	virtual void		SetConfigInt(const char *sKey, int iData)			 = 0;
-	virtual string GetConfigString(const char *sKey, const char *sDefault = "")					 = 0;
-	virtual void		SetConfigString(const char *sKey, const char *sData) = 0;
+	virtual int	   GetConfigInt(const char *sKey, int iDefault = 0)				= 0;
+	virtual void   SetConfigInt(const char *sKey, int iData)					= 0;
+	virtual string GetConfigString(const char *sKey, const char *sDefault = "") = 0;
+	virtual void   SetConfigString(const char *sKey, const char *sData)			= 0;
 };
 
-/*
 // Document level implementation template
-interface ITDImplDocument{
-	STDMETHOD_(BOOL, OnCommand)(DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL) PURE;	// command input from system application or
-other documentations STDMETHOD_(void, OnViewUpdate)(ITDBuffer* pBuffer) PURE;	// from buffer controls STDMETHOD_(BOOL,
-OnPropertyUpdate)(ITDPropertyData* pProperty) PURE;	// from properties window STDMETHOD_(void, OnSize)(int width, int height) PURE;		// view
-window size change STDMETHOD_(void, OnShow)(BOOL bShow) PURE;					// show window STDMETHOD_(void, Release)(void) PURE;
-// release this object
+interface ITDImplDocument
+{
+	ITDImplDocument(void) {}
+	virtual ~ITDImplDocument(void) {}
+	virtual bool OnCommand(DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL)
+	{
+		return FALSE;
+	};
+	virtual bool OnPropertyUpdate(ITDPropertyItem * pProperty)
+	{
+		return FALSE;
+	};
+	virtual void Release(void)
+	{
+		delete this;
+	}
 };
 
-class TDImplDocumentBase : public ITDImplDocument{
-public:
-	TDImplDocumentBase(void){}
-	virtual ~TDImplDocumentBase(void){};
-
-	STDMETHOD_(BOOL, OnCommand)(DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL) {return FALSE;};
-	STDMETHOD_(void, OnViewUpdate)(ITDBuffer* pBuffer) {};
-	STDMETHOD_(BOOL, OnPropertyUpdate)(ITDPropertyData* pProperty){return FALSE;};
-	STDMETHOD_(void, OnSize)(int width, int height) {};
-	STDMETHOD_(void, OnShow)(BOOL bShow) {};
-	STDMETHOD_(void, Release)(void) {delete this;}
-};
-*/
 #define TD_EXTERNAL_COMMAND                                                                                                                     \
 	((uint32_t)-1) // SendMessage(WM_USER,--) from external, it represent on ITDImplDocument::OnCommand(EXTERNAL_COMMAND,--)
 
 // Document level interface
 interface ITDDocument
 {
-	//virtual const char *DocumentTitle(const char *sTitle = NULL) = 0; // get/set current document name
-	// ITDImplDocument* GetImplementation(void)  = 0;	// get system application implementation
+	// virtual const char *DocumentTitle(const char *sTitle = NULL) = 0; // get/set current document name
+	//  ITDImplDocument* GetImplementation(void)  = 0;	// get system application implementation
 	virtual ITDSystem *GetSystem(void) = 0; // get system control interface
 
-	/*
-		virtual ITDBuffer* GetBuffer(const char* sName)  = 0;	// get buffer object
-		virtual ITDReport* GetReport(const char* sName)  = 0;	// get report object
-		virtual ITDChart* GetChart(const char* sName)  = 0;		// get chart object
-		virtual ITDButton* GetButton(const char* sName)  = 0;	// get button object
-		virtual ITDHtml* GetHtml(const char* sName)  = 0;	// get button object
-		virtual ITDBuffer* CreateBuffer(const char* sName, int x, int y, int width, int height)  = 0;		// create buffer object
-		virtual ITDReport* CreateReport(const char* sName, int x, int y, int width, int height)  = 0;		// create report object
-		virtual ITDButton* CreateButton(const char* sName, int x, int y, int width, int height)  = 0;		// create button object
-		virtual ITDHtml* CreateHtml(const char* sName, int x, int y, int width, int height, BOOL bWebView2 = FALSE)  = 0;			// create
-	   HTML object
-	*/
-	virtual void SetRoot(const char* sRootPath) = 0;	// set the folder of the page (NULL : the current folder)
-	virtual void SetPage(const char* sURL) = 0;			// set the page (html file in the folder of SetRoot)
+	virtual void	   SetRoot(const char *sRootPath) = 0; // set the folder of the page (NULL : the current folder)
+	virtual void	   SetPage(const char *sURL)	  = 0; // set the page (html file in the folder of SetRoot)
 
-	virtual void Lock(void)												   = 0; // lock this document and reference count++
-	virtual void UnLock(void)											   = 0; // unlock this document and reference count--
-	virtual bool IsLocked(void)											   = 0; // Is reference count zero?
-	//virtual void SetAutoClose(bool bClose = true)						   = 0; // auto close when reference count is zero
-	//virtual void SetDescription(const char *sDesc)						   = 0; // set document description
+	virtual bool	   CallJScript(const char *sFormat, ...) = 0;
 
-	// ITDPropertyData* AddPropertyData(PROPERTY_TYPE Type, uint32_t iID, const char* sName, uint32_t_PTR pData, const char* sDesc = NULL)  = 0;
+	virtual void	   Lock(void)	  = 0; // lock this document and reference count++
+	virtual void	   UnLock(void)	  = 0; // unlock this document and reference count--
+	virtual bool	   IsLocked(void) = 0; // Is reference count zero?
+	// virtual void SetAutoClose(bool bClose = true)						   = 0; // auto close when reference count is zero
+	// virtual void SetDescription(const char *sDesc)						   = 0; // set document description
+
+	// ITDPropertyItem* AddPropertyData(PROPERTY_TYPE Type, uint32_t iID, const char* sName, uint32_t_PTR pData, const char* sDesc = NULL)  = 0;
 	// // add new property data
 	virtual void ClearProperty(void) = 0; // clear document's property items
 
+	virtual void SetForeground(void)	 = 0; // set foreground document
 	virtual void Show(bool bShow = true) = 0; // show/hide document
 	virtual bool IsVisible(void)		 = 0; // Is document visible ?
 
-	virtual int	 GetConfigInt(const char *sKey, int iDefault = 0) = 0; // get integer value from configuration file
-	virtual void SetConfigInt(const char *sKey, int iSetValue)		   = 0; // set integer value from configuration file
+	// virtual void SetTimer(UINT nIDEvent, UINT nElapse) = 0; // set time event, and it will call the ITDImplDocument::OnCommand
+	// virtual void KillTimer(UINT nIDEvent)			   = 0; // kill timer event
+
+	// virtual void AddWatchDogPath(const char *sPath, uint32_t dwID = 0, bool bSearchSubDir = false) = 0; // add watch-dog path
+	// virtual void ClearWatchDogPath(uint32_t dwID = -1) = 0; // if (dwID == -1) clear all watchdog path else clear specific one.
+
+	virtual int	   GetConfigInt(const char *sKey, int iDefault = 0)				  = 0; // get integer value from configuration file
+	virtual void   SetConfigInt(const char *sKey, int iSetValue)				  = 0; // set integer value from configuration file
 	virtual string GetConfigString(const char *sKey, const char *sDefault = NULL) = 0; // get string from configuration file
-	virtual void SetConfigString(const char *sKey, const char *sStr)					  = 0; // set string from configuration file
-
-	//virtual void SetTimer(UINT nIDEvent, UINT nElapse) = 0; // set time event, and it will call the ITDImplDocument::OnCommand
-	//virtual void KillTimer(UINT nIDEvent)			   = 0; // kill timer event
-
-	//virtual HWND GetWindowHandle(void)															   = 0; // get document window handle
-	//virtual void SetForegroundDocument(void)													   = 0; // set foreground document
-	//virtual void AddWatchDogPath(const char *sPath, uint32_t dwID = 0, bool bSearchSubDir = false) = 0; // add watch-dog path
-	//virtual void ClearWatchDogPath(uint32_t dwID = -1) = 0; // if (dwID == -1) clear all watchdog path else clear specific one.
+	virtual void   SetConfigString(const char *sKey, const char *sStr)			  = 0; // set string from configuration file
 };
 
-/*
-#ifndef TESTDRIVE_ENTRY
-	// TESTDRIVE_DOCUMENT
-	__declspec(dllexport) ITDImplDocument* __cdecl RegisterDocument(ITDDocument* pDoc);
+#ifndef TESTDRIVE_MAINFRAME
+// TESTDRIVE_DOCUMENT
+__declspec(dllexport) ITDImplDocument *__cdecl RegisterDocument(ITDDocument *pDoc);
 
-	extern ITDSystem*	g_pSystem;
+extern ITDSystem							  *g_pSystem;
 
-	#define REGISTER_DOCUMENT(DocType)	\
-		ITDSystem*	g_pSystem	= NULL; \
-		ITDImplDocument* __cdecl RegisterDocument(ITDDocument* pDoc){ \
-			g_pSystem	= pDoc->GetSystem();\
-			if(g_pSystem->GetVersion() != TESTDRIVE_VERSION) return NULL; \
-			return new DocType(pDoc);\
+#	define REGISTER_DOCUMENT(DocType)                                                                                                          \
+		ITDSystem				*g_pSystem = NULL;                                                                                              \
+		ITDImplDocument *__cdecl RegisterDocument(ITDDocument *pDoc)                                                                            \
+		{                                                                                                                                       \
+			g_pSystem = pDoc->GetSystem();                                                                                                      \
+			if (g_pSystem->GetVersion() != TESTDRIVE_VERSION)                                                                                   \
+				return NULL;                                                                                                                    \
+			return new DocType(pDoc);                                                                                                           \
 		}
 
-	#define LOGI	g_pSystem->LogInfo
-	#define LOGW	g_pSystem->LogWarning
-	#define LOGE	g_pSystem->LogError
+#	define LOGI g_pSystem->LogInfo
+#	define LOGW g_pSystem->LogWarning
+#	define LOGE g_pSystem->LogError
 
-#endif//TESTDRIVE_ENTRY
-*/
+#endif // TESTDRIVE_MAINFRAME
 
 #ifdef __cplusplus
 };
