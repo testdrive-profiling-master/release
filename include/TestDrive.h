@@ -142,13 +142,6 @@ interface ITDSystem
 		PROFILE_ID_HW_COMPILE,
 	} PROFILE_ID;
 
-	typedef enum {
-		SYSMSG_INFO,
-		SYSMSG_WARNING,
-		SYSMSG_ERROR,
-		SYSMSG_NONE = -1,
-	} SYSMSG_ID;
-
 	virtual DWORD		GetVersion(void) = 0; // get testdrive version. it must be equal to 'TESTDRIVE_VERSION'
 	virtual const char *GetLocale(void)	 = 0; // get current locale .ex) LANG_KOREAN, LANG_JAPANESE, LANG_ENGLISH
 	virtual void		SetTitle(const char *sTitle, const char *sLogoImage = NULL) = 0; // set windows title (MAIN/WORK/DOCUMENT)
@@ -156,7 +149,7 @@ interface ITDSystem
 	// profile slot will be removed.)
 	/*
 	virtual void ClearLog(void)										  = 0; // clear log output message windows
-	virtual void LogOut(const char *sMsg, SYSMSG_ID id = SYSMSG_INFO) = 0; // put the log message to the output window
+	virtual void LogOut(const char *sMsg) = 0; // put the log message to the output window
 	virtual void LogInfo(const char *sFormat, ...)					  = 0; // put info log message to the output window
 	virtual void LogWarning(const char *sFormat, ...)				  = 0; // put warning log message to the output window
 	virtual void LogError(const char *sFormat, ...)					  = 0; // put error log message to the output window
@@ -191,12 +184,11 @@ interface ITDSystem
 		const char *sVersion = NULL)												= 0; // insert code inception to source file
 	virtual bool SearchSubPathFile(
 		const char *sSearchPath, const char *sFileName, SEARCH_FILE_FUNCTION SearchFunc, void *pData) = 0; // search sub-tree path
-
+*/
 	virtual int			GetConfigInt(const char *sKey, int iDefault = 0)	 = 0;
 	virtual void		SetConfigInt(const char *sKey, int iData)			 = 0;
 	virtual string GetConfigString(const char *sKey, const char *sDefault = "")					 = 0;
 	virtual void		SetConfigString(const char *sKey, const char *sData) = 0;
-	*/
 };
 
 /*
@@ -228,7 +220,7 @@ public:
 // Document level interface
 interface ITDDocument
 {
-	virtual const char *DocumentTitle(const char *sID, const char *sTitle = NULL) = 0; // get/set current document name
+	//virtual const char *DocumentTitle(const char *sTitle = NULL) = 0; // get/set current document name
 	// ITDImplDocument* GetImplementation(void)  = 0;	// get system application implementation
 	virtual ITDSystem *GetSystem(void) = 0; // get system control interface
 
@@ -244,33 +236,34 @@ interface ITDDocument
 		virtual ITDHtml* CreateHtml(const char* sName, int x, int y, int width, int height, BOOL bWebView2 = FALSE)  = 0;			// create
 	   HTML object
 	*/
+	virtual void SetRoot(const char* sRootPath) = 0;	// set the folder of the page (NULL : the current folder)
+	virtual void SetPage(const char* sURL) = 0;			// set the page (html file in the folder of SetRoot)
 
 	virtual void Lock(void)												   = 0; // lock this document and reference count++
 	virtual void UnLock(void)											   = 0; // unlock this document and reference count--
 	virtual bool IsLocked(void)											   = 0; // Is reference count zero?
-	virtual void SetAutoClose(bool bClose = true)						   = 0; // auto close when reference count is zero
-	virtual void SetDescription(const char *sDesc)						   = 0; // set document description
-	virtual int	 GetConfigInt(const char *sKeyName, int iDefaultValue = 0) = 0; // get integer value from configuration file
-	virtual void SetConfigInt(const char *sKeyName, int iSetValue)		   = 0; // set integer value from configuration file
-	virtual void GetConfigString(
-		const char *sKeyName, const char *sStr, uint32_t dwSize, const char *sDefault = NULL) = 0; // get string from configuration file
-	virtual void SetConfigString(const char *sKeyName, const char *sStr)					  = 0; // set string from configuration file
+	//virtual void SetAutoClose(bool bClose = true)						   = 0; // auto close when reference count is zero
+	//virtual void SetDescription(const char *sDesc)						   = 0; // set document description
 
-	virtual void ClearAllProperty(void) = 0; // clear all property data
 	// ITDPropertyData* AddPropertyData(PROPERTY_TYPE Type, uint32_t iID, const char* sName, uint32_t_PTR pData, const char* sDesc = NULL)  = 0;
 	// // add new property data
+	virtual void ClearProperty(void) = 0; // clear document's property items
 
-	virtual void SetTimer(UINT nIDEvent, UINT nElapse) = 0; // set time event, and it will call the ITDImplDocument::OnCommand
-	virtual void KillTimer(UINT nIDEvent)			   = 0; // kill timer event
-
-	virtual HWND GetWindowHandle(void)															   = 0; // get document window handle
-	virtual void SetForegroundDocument(void)													   = 0; // set foreground document
-	virtual void AddWatchDogPath(const char *sPath, uint32_t dwID = 0, bool bSearchSubDir = false) = 0; // add watch-dog path
-	virtual void ClearWatchDogPath(uint32_t dwID = -1) = 0; // if (dwID == -1) clear all watchdog path else clear specific one.
-
-	virtual void InvalidateLayout(void)	 = 0; // redraw component call 'OnSize' function & invalidate document layout
 	virtual void Show(bool bShow = true) = 0; // show/hide document
 	virtual bool IsVisible(void)		 = 0; // Is document visible ?
+
+	virtual int	 GetConfigInt(const char *sKey, int iDefault = 0) = 0; // get integer value from configuration file
+	virtual void SetConfigInt(const char *sKey, int iSetValue)		   = 0; // set integer value from configuration file
+	virtual string GetConfigString(const char *sKey, const char *sDefault = NULL) = 0; // get string from configuration file
+	virtual void SetConfigString(const char *sKey, const char *sStr)					  = 0; // set string from configuration file
+
+	//virtual void SetTimer(UINT nIDEvent, UINT nElapse) = 0; // set time event, and it will call the ITDImplDocument::OnCommand
+	//virtual void KillTimer(UINT nIDEvent)			   = 0; // kill timer event
+
+	//virtual HWND GetWindowHandle(void)															   = 0; // get document window handle
+	//virtual void SetForegroundDocument(void)													   = 0; // set foreground document
+	//virtual void AddWatchDogPath(const char *sPath, uint32_t dwID = 0, bool bSearchSubDir = false) = 0; // add watch-dog path
+	//virtual void ClearWatchDogPath(uint32_t dwID = -1) = 0; // if (dwID == -1) clear all watchdog path else clear specific one.
 };
 
 /*
