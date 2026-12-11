@@ -45,7 +45,7 @@
 		//   DocFrameBind(name)    : a function is bound after the page is loaded : define it in the page
 		// to C++
 		//   window.DocFramePage() : this frame page is loaded -> the address of the page of the document
-		//   window.DocFramePageReady() : the page of the document is loaded in the frame (Document::OnReady)
+		//   window.DocFramePageReady() : the page of the document is ready in the frame (Document::OnReady) : see DocFrameReady()
 		var DocFrame       = document.getElementById('doc_frame');
 		var DocFrameLoaded = false;		// the page of the document is loaded
 		var DocFrameQueue  = [];		// scripts to run when it is loaded
@@ -81,8 +81,25 @@
 			var queue = DocFrameQueue;
 			DocFrameQueue = [];
 			queue.forEach(DocFrameRun);
-			if (window.DocFramePageReady) window.DocFramePageReady();	// C++ : Document::OnReady()
+			// The page is ready now, but a page which loads its content after itself can keep the document hidden until then :
+			//   window.DocHoldReady = function () { return true; };   (in the page : true while its content is being loaded)
+			//   window.parent.DocFrameReady();                        (in the page : when the content is loaded)
+			// (the scripts of C++ are run already, here : e.g. the one which tells the page what to load)
+			var hold = false;
+			try {
+				var page = DocFrame.contentWindow;
+				hold = (typeof page.DocHoldReady === 'function') && !!page.DocHoldReady();
+			} catch (e) {}
+			if (!hold) DocFrameReady();
 		});
+
+		// The page of the document (and its content) is ready : told to C++ once. (Document::OnReady, then the document is shown)
+		var DocFrameReadyDone = false;
+		function DocFrameReady() {
+			if (DocFrameReadyDone) return;
+			DocFrameReadyDone = true;
+			if (window.DocFramePageReady) window.DocFramePageReady();
+		}
 
 		$(document).ready(function () {
 			if (window.DocFramePage) window.DocFramePage().then(function (url) { if (url) DocFrameSetPage(url); });

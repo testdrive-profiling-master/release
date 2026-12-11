@@ -70,10 +70,8 @@ html body {
 	font-size: 12px;
 }
 
-/* inactive window */
-#title_bar.inactive #title_text, #title_bar.inactive #title_center, #title_bar.inactive #title_buttons button {
-	color: var(--title-fg-inactive) !important;
-}
+/* inactive window : the title bar is not changed (the text and the buttons keep their colors).
+   ('#title_bar.inactive' is still set by dock_main.js while the program is not the foreground : a rule can be put back here.) */
 
 /* top edge : resize the window (not while maximized) */
 #title_resize {
