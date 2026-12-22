@@ -29,7 +29,7 @@
 		document.body.classList.toggle('dock-floating', !!state.floating);
 		document.body.setAttribute('data-dock-side', state.side);
 		$('#dock_float_text').text(state.title);
-		$('#dock_float_icon').attr('class', state.icon || '').toggle(!!state.icon);
+		$('#dock_float_icon').attr('class', state.icon || '').css('--icon-color', state.icon_color || '').toggle(!!state.icon);
 		$('#dock_float_busy').toggle(!!state.busy);
 		$('#dock_float_close').toggle(state.closable !== false);
 		$('#dock_float_maximize').html(state.maximized ? '&#xE923;' : '&#xE922;').attr('title', state.maximized ? 'Restore' : 'Maximize');
@@ -53,7 +53,7 @@
 		var $bar = $('#dock_autohide').empty();
 		if (state.collapsed) (state.tabs || []).forEach(function (tab) {
 			var $item = $('<div class="dock-bar-tab"></div>').attr('data-id', tab.id).attr('title', tab.title).appendTo($bar);
-			if (tab.icon) $('<i class="dock-bar-icon"></i>').addClass(tab.icon).appendTo($item);
+			if (tab.icon) $('<i class="dock-bar-icon"></i>').addClass(tab.icon).css('--icon-color', tab.icon_color || '').appendTo($item);
 			$('<span class="dock-bar-title"></span>').text(tab.title).appendTo($item);
 			if (tab.busy) $('<i class="dock-tab-busy"></i>').appendTo($item);
 		});
@@ -61,7 +61,7 @@
 		var $tabs = $('#dock_tabs').empty();
 		(state.tabs || []).forEach(function (tab) {
 			var $tab = $('<li class="dock-tab"></li>').toggleClass('active', !!tab.active).attr('data-id', tab.id).appendTo($tabs);
-			if (tab.icon) $('<i class="dock-tab-icon"></i>').addClass(tab.icon).appendTo($tab);
+			if (tab.icon) $('<i class="dock-tab-icon"></i>').addClass(tab.icon).css('--icon-color', tab.icon_color || '').appendTo($tab);
 			$('<span class="dock-tab-title"></span>').text(tab.title).appendTo($tab);
 			if (tab.busy) $('<i class="dock-tab-busy"></i>').appendTo($tab);
 			// Close button : not created after EnableWinButton(WEBGUI_BTN_CLOSE, false).

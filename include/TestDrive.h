@@ -54,6 +54,8 @@ testdrive_interface ITDPropertyItem
 	virtual void		  Enable(bool bEnable = true)  = 0;
 	virtual void		  Show(bool bShow = true)	   = 0;
 	virtual bool		  IsShown(void) const		   = 0;
+	// true : save the value to the configuration of the document ("property_<ID>"), false : load the saved value
+	virtual void UpdateConfig(bool bUpdate = true) = 0;
 };
 
 typedef enum {
@@ -110,7 +112,7 @@ testdrive_interface ITDDocument;
 class ITDImplSystem;
 */
 typedef struct {
-	uint64_t dwMemorySize;
+	uint64_t uMemorySize;
 	uint32_t UserConfig[1022];
 } TESTDRIVE_CONFIG;
 
@@ -146,6 +148,26 @@ typedef struct {
 } TD_ERROR_TOKEN;
 #define TD_TOKEN_WARNING 0x7FFFFFFF
 
+#define TD_ERROR_TOKENS(...)                                                                                                                    \
+	(const TD_ERROR_TOKEN[])                                                                                                                    \
+	{                                                                                                                                           \
+		__VA_ARGS__, {NULL, 0}                                                                                                                  \
+	}
+
+// A text for each language : a list of {language, text}, ended by {NULL, NULL}. (LOCALE_TOKENS adds the end)
+//   sLocale : ID of the language, as ITDSystem::GetLocale() ("english", "korea", ...). NULL or "" : the text for the other languages
+// .ex) LOCALE_TOKENS({"english", "Compiler"}, {"korea", "..."})
+typedef struct {
+	const char *sLocale;
+	const char *sToken;
+} LOCALE_TOKEN;
+
+#define LOCALE_TOKENS(...)                                                                                                                    \
+	(const LOCALE_TOKEN[])                                                                                                                    \
+	{                                                                                                                                           \
+		__VA_ARGS__, {NULL, NULL}                                                                                                                  \
+	}
+
 // ITDSystem::ExecuteFile() : called for each line of the output (UTF-8), before it is shown.
 //   iID    : ID of the error token of the line (0 : no token)
 //   return : NULL = show the line as it is, "" = don't show it, others = show this text instead
@@ -157,12 +179,6 @@ typedef enum {
 	TD_INTERFACE_MOVIE,
 	TD_INTERFACE_SERIAL,
 } TD_INTERFACE;
-
-#define TD_ERROR_TOKENS(...)                                                                                                                    \
-	(const TD_ERROR_TOKEN[])                                                                                                                    \
-	{                                                                                                                                           \
-		__VA_ARGS__, {NULL, 0}                                                                                                                  \
-	}
 
 // TestDrive system interface
 testdrive_interface ITDSystem
@@ -185,6 +201,7 @@ testdrive_interface ITDSystem
 	virtual void		LogError(const char *sFormat, ...)							= 0; // put error log message to the output window
 
 	virtual bool		RunScript(const char *sFileName) = 0; // run *.profile/sp file
+	virtual bool		RunScriptBuffer(const char *sFormat, ...) = 0; // run a text of script, made as printf
 	// run *.exe/com/bat file, with its output on the console. (return : result of the error tokens, 0 = none, -1 = can't run)
 	virtual int ExecuteFile(
 		const char *sFileName, const char *sArg = NULL, const char *sWorkDir = NULL, const TD_ERROR_TOKEN *pTokens = NULL,
@@ -208,7 +225,8 @@ testdrive_interface ITDSystem
 	virtual bool SearchSubPathFile(
 		const char *sSearchPath, const char *sFileName, SEARCH_FILE_FUNCTION SearchFunc, void *pPrivateData) = 0; // search sub-tree path
 
-	virtual const char *GetProjectPath(void) = 0; // get current project path
+	virtual const char *ProjectPath(void) = 0; // get current project path
+	virtual const char *ProjectID(void) = 0; // get current project ID
 	// virtual void		SendCommand(ITDDocument * pDoc, DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL) = 0; // must be release
 	virtual void   SetForeground(void)						  = 0; // set testdrive program to foreground window
 	virtual bool   TryQuit(void)							  = 0; // try to exit testdrive program
@@ -226,12 +244,11 @@ testdrive_interface ITDImplDocument
 {
 	ITDImplDocument(void) {}
 	virtual ~ITDImplDocument(void) {}
-	virtual bool OnCommand(DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL)
-	{
-		return false;
-	};
 	virtual string OnBeforeNavigate(const char* sURL){return sURL;} // a link is clicked : the address to go ("" : don't go)
 	virtual void OnCompleteNavigate(const char *sURL) {}			// a page is loaded
+	// A message from another program, through the pipe of the project "\\.\pipe\TestDrive_<name of the default memory>".
+	// The program sends "<document ID> <text>" as one message, and it gets the returned text as the answer. (UTF-8)
+	virtual string OnCommand(const char *sCommand) { return ""; }
 	virtual void OnTimer(uint32_t dwID) {}
 	virtual void OnWatchDogPath(uint32_t dwID, const char *sPath) {}
 	virtual bool OnPropertyUpdate(ITDPropertyItem * pProperty)
@@ -266,7 +283,19 @@ testdrive_interface ITDDocument
 
 	// ITDPropertyItem* AddPropertyData(PROPERTY_TYPE Type, uint32_t iID, const char* sName, uint32_t_PTR pData, const char* sDesc = NULL)  = 0;
 	// // add new property data
-	virtual void   ClearProperty(void) = 0; // clear document's property items
+	// Add an item to the properties view, in the group of this document. (an item of the same ID is replaced)
+	//   pName        : name of the item, for each language (LOCALE_TOKENS)
+	//   sType        : "text", "number", "password", "list", "bool"("True"/"False"), "readonly"
+	//   sValue       : the first value
+	//   pDescription : shown at the bottom of the view, when the item is selected (LOCALE_TOKENS, or NULL)
+	//   sOptions     : items of a "list", separated by ';'
+	// The item belongs to the view : it is valid until ClearProperty(), or the document is closed.
+	// A change by the user is told by ITDImplDocument::OnPropertyUpdate().
+	virtual ITDPropertyItem *AddProperty(
+		const char *sID, const LOCALE_TOKEN *pName, const char *sType, const char *sValue, const LOCALE_TOKEN *pDescription = NULL,
+		const char *sOptions = NULL)   = 0;
+	virtual ITDPropertyItem *GetProperty(const char *sID) = 0; // the item of an ID, which is added by AddPropertyItem() (NULL : no such item)
+	virtual void   ClearProperties(void) = 0; // clear document's property items
 
 	virtual void   SetForeground(void)	   = 0; // set foreground document
 	virtual void   Show(bool bShow = true) = 0; // show/hide document

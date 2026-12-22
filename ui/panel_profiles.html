@@ -103,6 +103,7 @@
 		.tree-color-screen   { color: #2f74d0; }
 		.tree-color-document { color: #6c757d; }
 		.tree-color-chart    { color: #d9534f; }
+		.tree-color-icon     { color: var(--accent); }	/* an icon of Font Awesome without its color */
 		:root[data-theme="dark"] .tree-color-run      { color: #63c58a; }
 		:root[data-theme="dark"] .tree-color-screen   { color: #74a9f0; }
 		:root[data-theme="dark"] .tree-color-document { color: #9aa4ae; }
@@ -118,7 +119,9 @@
 		//   Clear()                              : remove all
 		//   (a folder is not seen until an item is added under it, and it is hidden again when it becomes empty)
 		//   Add(parent, id, text, icon, expand, comment) : add an item under 'parent' (id of an item, '' : top level)
-		//                                          icon   : 'folder', 'run', 'screen', 'document', 'chart', 'item', or css classes of Font Awesome
+		//                                          icon   : 'folder', 'run', 'screen', 'document', 'chart', 'item',
+		//                                                   or an icon of Font Awesome : 'gear', 'fa-gear', 'regular bell', 'fa-solid fa-gear fa-spin' ...
+		//                                                   with its color after ':' : 'terminal:0000FF', 'run:F00', 'gear:blue', 'bell:var(--accent)'
 		//                                          expand : shown expanded, when it has children
 		//                                          comment : comment of the item, given to window.OnSelect : a string, or an object of the texts by the language
 		//   Expand(id, expand)                   : expand(true) or collapse(false) an item
@@ -177,14 +180,39 @@
 			$('#tree').empty();
 		}
 
+		// css classes of an icon : a registered name (TREE_ICONS), or an icon of Font Awesome.
+		// (Font Awesome : 'fa-' is added to a word without it, and 'fa-solid' when no style is given)
+		function TreeIconClass(name) {
+			if (TREE_ICONS.hasOwnProperty(name)) return TREE_ICONS[name];
+			var styled = false;
+			var words  = String(name).split(/\s+/).filter(function (word) { return word; }).map(function (word) {
+				if (/^(fas|far|fab|fal|fat|fad)$/.test(word)) { styled = true; return word; }
+				if (!/^fa-/.test(word)) word = 'fa-' + word;
+				if (/^fa-(solid|regular|brands|light|thin|duotone|sharp)$/.test(word)) styled = true;
+				return word;
+			});
+			if (!words.length) return TREE_ICONS.item;
+			return (styled ? '' : 'fa-solid ') + words.join(' ') + ' tree-color-icon';
+		}
+
+		// 'name:color' -> {name, color} : color of the icon ('' : the color of its kind)
+		// color : RRGGBB or RGB (with or without '#'), a name ('blue'), or any color of css ('rgb(0,0,255)', 'var(--accent)')
+		function TreeIconColor(icon) {
+			var text  = String(icon || '').trim(), pos = text.indexOf(':');
+			var color = (pos >= 0) ? text.substring(pos + 1).trim() : '';
+			if (/^([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/.test(color)) color = '#' + color;
+			if (!color || !window.CSS || !CSS.supports('color', color)) return {name: text, color: ''};
+			return {name: text.substring(0, pos).trim(), color: color};
+		}
+
 		function Add(parent, id, text, icon, expand, comment) {
 			if (TreeItem(id).length) { SetText(id, text); TreeItem(id).data('comment', comment || ''); return; }
 			var $parent = parent ? TreeItem(parent) : $();
 			var $list   = $parent.length ? $parent.children('ul') : $('#tree');
-			var $item   = $('<li></li>').attr('data-id', id).attr('data-icon', icon || 'item').data('comment', comment || '').toggleClass('collapsed', !expand);
+			var look	= TreeIconColor(icon), name = look.name || 'item';
+			var $item   = $('<li></li>').attr('data-id', id).attr('data-icon', name).data('comment', comment || '').toggleClass('collapsed', !expand);
 			var $row    = $('<div class="tree-row"><span class="tree-toggle"></span><span class="tree-icon"><i></i></span><span class="tree-text"></span></div>');
-			var name = icon || 'item';
-			$row.find('.tree-icon i').attr('class', TREE_ICONS.hasOwnProperty(name) ? TREE_ICONS[name] : name);
+			$row.find('.tree-icon i').attr('class', TreeIconClass(name)).css('color', look.color);
 			$row.find('.tree-text').text(text);
 			$item.append($row).append('<ul></ul>').appendTo($list);
 			if (name === 'folder') $item.addClass('tree-hidden');	// not seen until an item is added under it

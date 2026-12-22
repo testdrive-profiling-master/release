@@ -44,6 +44,7 @@
 #include <windows.h>
 #include <tchar.h>
 #include <stdint.h>
+#include <string>
 
 #ifdef USE_VERILATOR
 	#include "verilated.h"
@@ -66,7 +67,7 @@ typedef struct{
 
 struct ITestDriverMemory{
 	virtual uint64_t GetSize(void) = 0;											// get memory byte size
-	virtual BOOL IsValidAddress(uint64_t ulAddress) = 0;						// get address validation
+	virtual bool IsValidAddress(uint64_t ulAddress) = 0;						// get address validation
 	virtual BYTE* GetPointer(uint64_t ulAddress = 0, uint64_t ulSize = 0) = 0;	// get pointer from address and size definition
 	virtual void Flush(uint64_t ulAddress, uint64_t ulSize) = 0;				// flush paged memory
 	virtual TESTDRIVE_CONFIG* GetConfig(void) = 0;								// get configuration
@@ -75,7 +76,7 @@ struct ITestDriverMemory{
 };
 
 ITestDriverMemory* TestDriver_GetMemory(LPCTSTR memory_name = NULL, uint64_t ulDefaultByteSize = 0);			// if memory_name is null, 'TESTDRIVE_MEMORY_MAPPED' memory will be returned.
-
+std::string TestDriver_Command(const char* sDocumentID, const char* sFormat, ...);
 void TestDriver_Cleanup(void);	// must call this at the last
 #endif//WIN32
 

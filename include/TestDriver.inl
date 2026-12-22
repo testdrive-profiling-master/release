@@ -34,6 +34,10 @@
 // Rev.  : 6/27/2024 Thu (clonextop@gmail.com)
 //================================================================================
 #include "TestDriver.h"
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <vector>
 
 #ifdef USE_VERILATOR
 	#include <shellapi.h>
@@ -197,7 +201,7 @@ uint64_t TestDriverMemory::GetSize(void){
 	return m_ulByteSize;
 }
 
-BOOL TestDriverMemory::IsValidAddress(uint64_t ulAddress){
+bool TestDriverMemory::IsValidAddress(uint64_t ulAddress){
 	return (ulAddress < m_ulByteSize);
 }
 
@@ -217,6 +221,49 @@ TESTDRIVE_CONFIG* TestDriverMemory::GetConfig(void){
 
 LPCTSTR TestDriverMemory::GetName(void){
 	return m_sName;
+}
+
+#define TESTDRIVER_ANSWER_SIZE		(64*1024)	// maximum size of an answer
+#define TESTDRIVER_COMMAND_TIMEOUT	3000		// ms : waiting time when TestDrive is busy with the other programs
+
+std::string TestDriver_Command(const char* sDocumentID, const char* sFormat, ...) {
+	std::string	sAnswer;
+	// request : "<document ID> <command>"
+	std::string	sRequest(sDocumentID ? sDocumentID : "system");
+	if(sFormat){
+		va_list	args, args_size;
+		va_start(args, sFormat);
+		va_copy(args_size, args);
+		int iLen = vsnprintf(NULL, 0, sFormat, args_size);
+		va_end(args_size);
+		if(iLen > 0){
+			std::vector<char>	sCommand(iLen + 1);
+			vsnprintf(sCommand.data(), sCommand.size(), sFormat, args);
+			sRequest	+= ' ';
+			sRequest.append(sCommand.data(), iLen);
+		}
+		va_end(args);
+	}
+	// pipe of the project : "\\.\pipe\TestDrive_<project ID>" (made once)
+	static TCHAR	sPipeName[1024 + 64]	= {0};
+	if(!*sPipeName){
+		LPCTSTR	sProjectID	= _tgetenv(_T("PROJECT_ID"));	// (set by TestDrive, when this program is run by it)
+		if(!sProjectID || !*sProjectID){					// the memory which is opened first (the last of the list)
+			TestDriverMemory*	pMemory = TestDriverMemory::GetHead();
+			while(pMemory && pMemory->GetNext()) pMemory = pMemory->GetNext();
+			sProjectID	= pMemory ? pMemory->GetName() : MMFileName;
+		}
+		_sntprintf(sPipeName, sizeof(sPipeName)/sizeof(TCHAR), _T("\\\\.\\pipe\\TestDrive_%s"), sProjectID);
+		sPipeName[sizeof(sPipeName)/sizeof(TCHAR) - 1]	= 0;
+	}
+	// send the request and get the answer (one message each)
+	{
+		std::vector<char>	Answer(TESTDRIVER_ANSWER_SIZE);
+		DWORD				dwSize	= 0;
+		if(CallNamedPipe(sPipeName, (LPVOID)sRequest.data(), (DWORD)sRequest.size(), Answer.data(), (DWORD)Answer.size(), &dwSize, TESTDRIVER_COMMAND_TIMEOUT))
+			sAnswer.assign(Answer.data(), dwSize);
+	}
+	return sAnswer;
 }
 
 void TestDriver_Cleanup(void){
