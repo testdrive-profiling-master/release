@@ -141,9 +141,15 @@
 			background-size: 9px 6px;
 		}
 		/* drop-down button beside an input : the options of an item which can be typed too */
-		.prop-value select.prop-pick { flex: 0 0 18px; width: 18px; padding: 0; color: transparent; background-position: center; }
+		/* The list is as wide as the value, so its drop-down list opens under the whole value (not under the button only) :
+		   it lies over the input, and all but the button at its right side is clipped away. (the clipped part takes no click) */
+		.prop-combo { flex: 1 1 auto; min-width: 0; display: flex; position: relative; }
+		.prop-combo input { padding-right: 18px; }
+		.prop-value select.prop-pick {
+			position: absolute; left: 0; top: 0; width: 100%; flex: none; padding: 0 4px; color: transparent; /* (padding : margin of the texts in its drop-down list) */
+			-webkit-clip-path: inset(0 0 0 calc(100% - 18px)); clip-path: inset(0 0 0 calc(100% - 18px));
+		}
 		.prop-value select.prop-pick option { color: var(--text); }
-		.prop-row:hover .prop-value select.prop-pick, .prop-value select.prop-pick:focus, .prop-row.selected .prop-value select.prop-pick { background-position: center; }
 		/* Password : show / hide button (eye) at the right side, while the item is selected.
 		   The button of the web browser is not used : it appears only while a new text is being typed,
 		   and never again after the input has lost the focus. */
@@ -258,7 +264,11 @@
 				$edit = $('<input spellcheck="false" autocomplete="off">').attr('type', (type === 'password') ? 'password' : (type === 'number') ? 'number' : 'text').val(value);
 			}
 			$edit.addClass('prop-edit').appendTo($value);
-			if ($edit.is('input') && items.length) list($('<select class="prop-pick" tabindex="-1"></select>'), items).prop('selectedIndex', -1).appendTo($value);
+			if ($edit.is('input') && items.length) {
+				// (the input and its drop-down button in a box : the list of the button is as wide as the box)
+				var $combo = $('<div class="prop-combo"></div>').appendTo($value).append($edit);
+				list($('<select class="prop-pick" tabindex="-1"></select>'), items).prop('selectedIndex', -1).appendTo($combo);
+			}
 			if ($edit.is('input') && type === 'password') $('<i class="prop-reveal fa-solid fa-eye"></i>').appendTo($value);
 			if ($row.hasClass('disabled')) $value.find('input, select').prop('disabled', true);
 		}
