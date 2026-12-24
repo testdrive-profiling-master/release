@@ -134,12 +134,16 @@
 		.prop-row.selected .prop-value input, .prop-row.selected .prop-value select { background-color: var(--input-bg); box-shadow: inset 0 0 0 1px var(--focus-ring); }
 		/* The button is only a picture on the right side : the native drop-down style is never used,
 		   so the text does not move at all when the button appears. */
-		.prop-row:hover .prop-value select, .prop-value select:focus {
+		.prop-row:hover .prop-value select, .prop-value select:focus, .prop-row.selected .prop-value select.prop-pick {
 			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ced4da' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 			background-repeat: no-repeat;
 			background-position: right 5px center;
 			background-size: 9px 6px;
 		}
+		/* drop-down button beside an input : the options of an item which can be typed too */
+		.prop-value select.prop-pick { flex: 0 0 18px; width: 18px; padding: 0; color: transparent; background-position: center; }
+		.prop-value select.prop-pick option { color: var(--text); }
+		.prop-row:hover .prop-value select.prop-pick, .prop-value select.prop-pick:focus, .prop-row.selected .prop-value select.prop-pick { background-position: center; }
 		/* Password : show / hide button (eye) at the right side, while the item is selected.
 		   The button of the web browser is not used : it appears only while a new text is being typed,
 		   and never again after the input has lost the focus. */
@@ -190,9 +194,10 @@
 		//   AddGroup(id, name, expand)            : add a group (expand : false = collapsed)
 		//   SetGroupName(id, name)                : change the name of a group
 		//   RemoveGroup(id)                       : remove a group with its items
-		//   AddItem(group, id, name, type, value, description, options)
-		//        type    : 'text', 'number', 'password', 'list', 'bool', 'readonly'
-		//        options : items of a 'list' (array, or a string separated by ';')
+		//   AddItem(group, id, name, type, value, description)
+		//        type    : 'text', 'number', 'password', 'bool'
+		//   SetItemOptions(id, options)           : values to choose from a drop-down list (array)
+		//   SetItemEditable(id, editable)         : false = the value can't be typed (with options : only chosen, without : read only)
 		//   SetItem(id, value)                    : change the value (no event)
 		//   SetItemName(id, name)                 : change the name of an item
 		//   SetItemDescription(id, description)   : change the description of an item
@@ -234,37 +239,67 @@
 			PropertyFind('prop-group', id).find('.prop-group-name').text(name);
 		}
 
-		function AddItem(group, id, name, type, value, description, options) {
-			var $group = PropertyFind('prop-group', group);
-			if (!$group.length) $group = AddGroup(group, group, true);
-			PropertyFind('prop-row', id).remove();
-			type = type || 'text';
-			value = (value === undefined || value === null) ? '' : String(value);
-			var $row = $('<div class="prop-row"><div class="prop-name"></div><div class="prop-value"></div></div>');
-			$row.attr('data-id', id).attr('data-type', type).attr('data-description', description || '');
-			$row.find('.prop-name').text(name).attr('title', name);
-			var $value = $row.find('.prop-value'), $edit;
-			if (type === 'list' || type === 'bool') {
-				var items = (type === 'bool') ? ['True', 'False'] : (Array.isArray(options) ? options : String(options || '').split(';'));
-				$edit = $('<select></select>');
+		// make the editor of an item again, by its type, options and 'editable'
+		//   editable    : input (+ drop-down button, with options) / bool : list of True, False
+		//   not editable : list of the options / no option : text only
+		function PropertyBuild($row) {
+			var type = $row.attr('data-type'), value = $row.data('value'), options = $row.data('options') || [], editable = $row.data('editable') !== false;
+			var $value = $row.find('.prop-value').empty(), $edit, items = (type === 'bool') ? ['True', 'False'] : options;
+			function list($select, items) {
+				items.forEach(function (item) { $('<option></option>').text(item).val(item).appendTo($select); });
+				return $select;
+			}
+			if (editable ? (type === 'bool') : (type !== 'bool' && items.length > 0)) {
 				if (items.indexOf(value) < 0) items = [value].concat(items);
-				items.forEach(function (item) { $('<option></option>').text(item).val(item).appendTo($edit); });
-				$edit.val(value);
-			} else if (type === 'readonly') {
-				$edit = $('<span></span>').text(value);
+				$edit = list($('<select></select>'), items).val(value);
+			} else if (!editable) {
+				$edit = $('<span></span>').text(PropertyText(type, value));
 			} else {
 				$edit = $('<input spellcheck="false" autocomplete="off">').attr('type', (type === 'password') ? 'password' : (type === 'number') ? 'number' : 'text').val(value);
 			}
 			$edit.addClass('prop-edit').appendTo($value);
-			if (type === 'password') $('<i class="prop-reveal fa-solid fa-eye"></i>').appendTo($value);
+			if ($edit.is('input') && items.length) list($('<select class="prop-pick" tabindex="-1"></select>'), items).prop('selectedIndex', -1).appendTo($value);
+			if ($edit.is('input') && type === 'password') $('<i class="prop-reveal fa-solid fa-eye"></i>').appendTo($value);
+			if ($row.hasClass('disabled')) $value.find('input, select').prop('disabled', true);
+		}
+
+		// text of a value which is shown only (a password is not shown)
+		function PropertyText(type, value) {
+			return (type === 'password') ? value.replace(/[\s\S]/g, '\u25CF') : value;
+		}
+
+		function SetItemOptions(id, options) {
+			var $row = PropertyFind('prop-row', id);
+			if (!$row.length) return;
+			$row.data('options', Array.isArray(options) ? options.map(String) : []);
+			PropertyBuild($row);
+		}
+
+		function SetItemEditable(id, editable) {
+			var $row = PropertyFind('prop-row', id);
+			if (!$row.length) return;
+			$row.data('editable', editable !== false);
+			PropertyBuild($row);
+		}
+
+		function AddItem(group, id, name, type, value, description) {
+			var $group = PropertyFind('prop-group', group);
+			if (!$group.length) $group = AddGroup(group, group, true);
+			PropertyFind('prop-row', id).remove();
+			type = (type === 'number' || type === 'password' || type === 'bool') ? type : 'text';
+			value = (value === undefined || value === null) ? '' : String(value);
+			var $row = $('<div class="prop-row"><div class="prop-name"></div><div class="prop-value"></div></div>');
+			$row.attr('data-id', id).attr('data-type', type).attr('data-description', description || '');
+			$row.find('.prop-name').text(name).attr('title', name);
 			$row.data('value', value);
+			PropertyBuild($row);
 			$group.find('.prop-group-body').append($row);
 		}
 
 		function SetItem(id, value) {
 			var $row = PropertyFind('prop-row', id), $edit = $row.find('.prop-edit');
 			value = (value === undefined || value === null) ? '' : String(value);
-			if ($edit.is('span')) $edit.text(value);
+			if ($edit.is('span')) $edit.text(PropertyText($row.attr('data-type'), value));
 			else {
 				if ($edit.is('select') && !$edit.children().filter(function () { return this.value === value; }).length)
 					$('<option></option>').text(value).val(value).prependTo($edit);
@@ -320,7 +355,7 @@
 		function SetProperties(props) {
 			Remove('selection');
 			AddGroup('selection', 'Selection', true);
-			Object.keys(props).forEach(function (key) { AddItem('selection', 'selection.' + key, key, 'readonly', props[key], ''); });
+			Object.keys(props).forEach(function (key) { AddItem('selection', 'selection.' + key, key, 'text', props[key], ''); SetItemEditable('selection.' + key, false); });
 		}
 
 		// the value is changed by the user : tell C++ once
@@ -357,6 +392,12 @@
 			$(this).closest('.prop-row').find('input:enabled, select:enabled').focus();
 		}).on('change', '.prop-edit', function () {
 			PropertyCommit($(this).closest('.prop-row'));
+		}).on('change', '.prop-pick', function () {
+			// an option is chosen with the drop-down button : it is the new value of the input
+			var $row = $(this).closest('.prop-row');
+			$row.find('input.prop-edit').val(this.value).focus();
+			this.selectedIndex = -1;
+			PropertyCommit($row);
 		}).on('keydown', 'input.prop-edit', function (e) {
 			var $row = $(this).closest('.prop-row');
 			if (e.key === 'Enter') { PropertyCommit($row); this.select(); }

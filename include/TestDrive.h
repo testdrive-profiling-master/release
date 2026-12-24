@@ -45,17 +45,22 @@
 extern "C" {
 #endif
 
+testdrive_interface ITDPropertyItem;
+typedef bool (*ITDPROPERTY_UPDATE)(ITDPropertyItem *pItem, void *pPrivate);
+
 testdrive_interface ITDPropertyItem
 {
-	virtual const string &ID(void) const			   = 0;
-	virtual const string &Group(void) const			   = 0;
-	virtual const string &Value(void) const			   = 0;
-	virtual void		  SetValue(const char *sValue) = 0;
-	virtual void		  Enable(bool bEnable = true)  = 0;
-	virtual void		  Show(bool bShow = true)	   = 0;
-	virtual bool		  IsShown(void) const		   = 0;
-	// true : save the value to the configuration of the document ("property_<ID>"), false : load the saved value
-	virtual void UpdateConfig(bool bUpdate = true) = 0;
+	virtual const string &ID(void) const												 = 0;
+	virtual const string &Group(void) const												 = 0;
+	virtual const string &Value(void) const												 = 0;
+	virtual void		  SetValue(const char *sValue)									 = 0;
+	virtual void		  Enable(bool bEnable = true)									 = 0;
+	virtual void		  Show(bool bShow = true)										 = 0;
+	virtual bool		  IsShown(void) const											 = 0;
+	virtual void		  RegisterUpdate(ITDPROPERTY_UPDATE func, void *pPrivate = NULL) = 0;
+	virtual void		  UpdateConfig(bool bUpdate = true)								 = 0; // true = save to configuration
+	virtual void		  AddOption(const char *sOption)								 = 0;
+	virtual void		  AllowEdit(bool bEditable = true)								 = 0;
 };
 
 typedef enum {
@@ -81,19 +86,6 @@ typedef enum{
 */
 
 /*
-testdrive_interface ITDHtml{
-	STDMETHOD_(ITDObject*, GetObject)(void) PURE;					// get common interface object
-	STDMETHOD_(void, SetManager)(ITDHtmlManager* pManager, DWORD dwID = 0) PURE;		// set control manager
-	STDMETHOD_(void, Navigate)(LPCTSTR lpszURL, LPCTSTR lpszTargetFrame = NULL) PURE;	// navigate
-	STDMETHOD_(BOOL, CallJScript)(LPCTSTR lpszScript, ...) PURE;	// call Java script
-	STDMETHOD_(int, GetWidth)(void) PURE;							// get page width
-	STDMETHOD_(int, GetHeight)(void) PURE;							// get page height
-	STDMETHOD_(void, SetBlockNewWindow)(BOOL bBlock = TRUE) PURE;	// blocking new window
-	STDMETHOD_(BOOL, PutText)(LPCTSTR lpszName, LPCTSTR lpszObjectID, LPCTSTR lpszText) PURE;	// set text in the form window
-	STDMETHOD_(BOOL, GetText)(LPCTSTR lpszName, LPCTSTR lpszObjectID, LPTSTR lpszText, DWORD dwSize) PURE;	// get text in the form window
-	STDMETHOD_(BOOL, ClickButton)(LPCTSTR lpszText) PURE;			// click the button in the form window
-};
-
 // E-Mail interface
 testdrive_interface ITDMail{
 	STDMETHOD_(void, SetSender)(LPCTSTR lpszAddress, LPCTSTR lpszName = NULL) PURE;		// sender's mail address and name
@@ -162,10 +154,13 @@ typedef struct {
 	const char *sToken;
 } LOCALE_TOKEN;
 
-#define LOCALE_TOKENS(...)                                                                                                                    \
-	(const LOCALE_TOKEN[])                                                                                                                    \
+#define LOCALE_TOKENS(...)                                                                                                                      \
+	(const LOCALE_TOKEN[])                                                                                                                      \
 	{                                                                                                                                           \
-		__VA_ARGS__, {NULL, NULL}                                                                                                                  \
+		__VA_ARGS__,                                                                                                                            \
+		{                                                                                                                                       \
+			NULL, NULL                                                                                                                          \
+		}                                                                                                                                       \
 	}
 
 // ITDSystem::ExecuteFile() : called for each line of the output (UTF-8), before it is shown.
@@ -200,7 +195,7 @@ testdrive_interface ITDSystem
 	virtual void		LogWarning(const char *sFormat, ...)						= 0; // put warning log message to the output window
 	virtual void		LogError(const char *sFormat, ...)							= 0; // put error log message to the output window
 
-	virtual bool		RunScript(const char *sFileName) = 0; // run *.profile/sp file
+	virtual bool		RunScript(const char *sFileName)		  = 0; // run *.profile/sp file
 	virtual bool		RunScriptBuffer(const char *sFormat, ...) = 0; // run a text of script, made as printf
 	// run *.exe/com/bat file, with its output on the console. (return : result of the error tokens, 0 = none, -1 = can't run)
 	virtual int ExecuteFile(
@@ -226,7 +221,7 @@ testdrive_interface ITDSystem
 		const char *sSearchPath, const char *sFileName, SEARCH_FILE_FUNCTION SearchFunc, void *pPrivateData) = 0; // search sub-tree path
 
 	virtual const char *ProjectPath(void) = 0; // get current project path
-	virtual const char *ProjectID(void) = 0; // get current project ID
+	virtual const char *ProjectID(void)	  = 0; // get current project ID
 	// virtual void		SendCommand(ITDDocument * pDoc, DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL) = 0; // must be release
 	virtual void   SetForeground(void)						  = 0; // set testdrive program to foreground window
 	virtual bool   TryQuit(void)							  = 0; // try to exit testdrive program
@@ -244,11 +239,17 @@ testdrive_interface ITDImplDocument
 {
 	ITDImplDocument(void) {}
 	virtual ~ITDImplDocument(void) {}
-	virtual string OnBeforeNavigate(const char* sURL){return sURL;} // a link is clicked : the address to go ("" : don't go)
-	virtual void OnCompleteNavigate(const char *sURL) {}			// a page is loaded
+	virtual string OnBeforeNavigate(const char *sURL)
+	{
+		return sURL;
+	} // a link is clicked : the address to go ("" : don't go)
+	virtual void OnCompleteNavigate(const char *sURL) {} // a page is loaded
 	// A message from another program, through the pipe of the project "\\.\pipe\TestDrive_<name of the default memory>".
 	// The program sends "<document ID> <text>" as one message, and it gets the returned text as the answer. (UTF-8)
-	virtual string OnCommand(const char *sCommand) { return ""; }
+	virtual string OnCommand(const char *sCommand)
+	{
+		return "";
+	}
 	virtual void OnTimer(uint32_t dwID) {}
 	virtual void OnWatchDogPath(uint32_t dwID, const char *sPath) {}
 	virtual bool OnPropertyUpdate(ITDPropertyItem * pProperty)
@@ -260,9 +261,6 @@ testdrive_interface ITDImplDocument
 		delete this;
 	}
 };
-
-#define TD_EXTERNAL_COMMAND                                                                                                                     \
-	((uint32_t)-1) // SendMessage(WM_USER,--) from external, it represent on ITDImplDocument::OnCommand(EXTERNAL_COMMAND,--)
 
 // Document level interface
 testdrive_interface ITDDocument
@@ -284,34 +282,34 @@ testdrive_interface ITDDocument
 	// ITDPropertyItem* AddPropertyData(PROPERTY_TYPE Type, uint32_t iID, const char* sName, uint32_t_PTR pData, const char* sDesc = NULL)  = 0;
 	// // add new property data
 	// Add an item to the properties view, in the group of this document. (an item of the same ID is replaced)
+	//   sID          : ID of the item (NULL : "@<order of the item in the group, from 0>")
 	//   pName        : name of the item, for each language (LOCALE_TOKENS)
-	//   sType        : "text", "number", "password", "list", "bool"("True"/"False"), "readonly"
+	//   sType        : "text", "number", "password", "bool"("True"/"False")
 	//   sValue       : the first value
 	//   pDescription : shown at the bottom of the view, when the item is selected (LOCALE_TOKENS, or NULL)
-	//   sOptions     : items of a "list", separated by ';'
+	// Values to choose : ITDPropertyItem::AddOption(), read only : ITDPropertyItem::AllowEdit(false)
 	// The item belongs to the view : it is valid until ClearProperty(), or the document is closed.
 	// A change by the user is told by ITDImplDocument::OnPropertyUpdate().
 	virtual ITDPropertyItem *AddProperty(
-		const char *sID, const LOCALE_TOKEN *pName, const char *sType, const char *sValue, const LOCALE_TOKEN *pDescription = NULL,
-		const char *sOptions = NULL)   = 0;
+		const char *sID, const LOCALE_TOKEN *pName, const char *sType, const char *sValue, const LOCALE_TOKEN *pDescription = NULL) = 0;
 	virtual ITDPropertyItem *GetProperty(const char *sID) = 0; // the item of an ID, which is added by AddPropertyItem() (NULL : no such item)
-	virtual void   ClearProperties(void) = 0; // clear document's property items
+	virtual void			 ClearProperties(void)		  = 0; // clear document's property items
 
-	virtual void   SetForeground(void)	   = 0; // set foreground document
-	virtual void   Show(bool bShow = true) = 0; // show/hide document
-	virtual bool   IsVisible(void)		   = 0; // Is visible document?
-	virtual bool   IsForeground(void)	   = 0; // Is foreground document?
+	virtual void			 SetForeground(void)	 = 0; // set foreground document
+	virtual void			 Show(bool bShow = true) = 0; // show/hide document
+	virtual bool			 IsVisible(void)		 = 0; // Is visible document?
+	virtual bool			 IsForeground(void)		 = 0; // Is foreground document?
 
-	virtual void   SetTimer(UINT nIDEvent, UINT nElapse) = 0; // set time event, and it will call the ITDImplDocument::OnCommand
-	virtual void   KillTimer(UINT nIDEvent)				 = 0; // kill timer event
+	virtual void			 SetTimer(UINT nIDEvent, UINT nElapse) = 0; // set time event, and it will call the ITDImplDocument::OnCommand
+	virtual void			 KillTimer(UINT nIDEvent)			   = 0; // kill timer event
 
-	virtual bool   AddWatchDogPath(const char *sPath, uint32_t dwID = 0, bool bSearchSubDir = false) = 0; // add watch-dog path
-	virtual void   ClearWatchDogPath(uint32_t dwID = -1) = 0; // if (dwID == -1) clear all watchdog path else clear specific one.
+	virtual bool			 AddWatchDogPath(const char *sPath, uint32_t dwID = 0, bool bSearchSubDir = false) = 0; // add watch-dog path
+	virtual void			 ClearWatchDogPath(uint32_t dwID = -1) = 0; // if (dwID == -1) clear all watchdog path else clear specific one.
 
-	virtual int	   GetConfigInt(const char *sKey, int iDefault = 0)				  = 0; // get integer value from configuration file
-	virtual void   SetConfigInt(const char *sKey, int iSetValue)				  = 0; // set integer value from configuration file
-	virtual string GetConfigString(const char *sKey, const char *sDefault = NULL) = 0; // get string from configuration file
-	virtual void   SetConfigString(const char *sKey, const char *sStr)			  = 0; // set string from configuration file
+	virtual int				 GetConfigInt(const char *sKey, int iDefault = 0)				= 0; // get integer value from configuration file
+	virtual void			 SetConfigInt(const char *sKey, int iSetValue)					= 0; // set integer value from configuration file
+	virtual string			 GetConfigString(const char *sKey, const char *sDefault = NULL) = 0; // get string from configuration file
+	virtual void			 SetConfigString(const char *sKey, const char *sStr)			= 0; // set string from configuration file
 };
 
 class ITDDocumentLock
