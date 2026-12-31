@@ -310,6 +310,61 @@ testdrive_interface ITDDocument
 	virtual void			 SetConfigInt(const char *sKey, int iSetValue)					= 0; // set integer value from configuration file
 	virtual string			 GetConfigString(const char *sKey, const char *sDefault = NULL) = 0; // get string from configuration file
 	virtual void			 SetConfigString(const char *sKey, const char *sStr)			= 0; // set string from configuration file
+
+	ITDPropertyItem *AddPropertyString(
+			const char *sID, const LOCALE_TOKEN *pName, cstring& sData, const LOCALE_TOKEN *pDescription = NULL) {
+		ITDPropertyItem *pItem = AddProperty(sID, pName, "text", sData.c_str(), pDescription);
+		if(pItem) {
+			ITDPROPERTY_UPDATE func = (ITDPROPERTY_UPDATE)+[](ITDPropertyItem *pItem, cstring *pStr) -> bool {
+				*pStr = pItem->Value().c_str();
+				return true;
+			};
+			pItem->RegisterUpdate(func, &sData);
+			func(pItem, &sData);
+		}
+		return pItem;
+	}
+	ITDPropertyItem *AddPropertyBool(
+			const char *sID, const LOCALE_TOKEN *pName, bool& bData, const LOCALE_TOKEN *pDescription = NULL) {
+		ITDPropertyItem *pItem = AddProperty(sID, pName, "bool", bData ? "True" : "False", pDescription);
+		if(pItem) {
+			ITDPROPERTY_UPDATE func = (ITDPROPERTY_UPDATE)+[](ITDPropertyItem *pItem, bool *pBool) -> bool {
+				*pBool = (pItem->Value() == "True");
+				return true;
+			};
+			pItem->RegisterUpdate(func, &bData);
+			func(pItem, &bData);
+		}
+		return pItem;
+	}
+	ITDPropertyItem *AddPropertyInt(
+			const char *sID, const LOCALE_TOKEN *pName, int& iData, const LOCALE_TOKEN *pDescription = NULL) {
+		cstring sVal;
+		sVal.Format("%d", iData);
+		ITDPropertyItem *pItem = AddProperty(sID, pName, "number", sVal.c_str(), pDescription);
+		if(pItem) {
+			ITDPROPERTY_UPDATE func = (ITDPROPERTY_UPDATE)+[](ITDPropertyItem *pItem, int *pInt) -> bool {
+				*pInt = atoi(pItem->Value().c_str());
+				return true;
+			};
+			pItem->RegisterUpdate(func, &iData);
+			func(pItem, &iData);
+		}
+		return pItem;
+	}
+	ITDPropertyItem *AddPropertyPassword(
+			const char *sID, const LOCALE_TOKEN *pName, cstring& sPassword, const LOCALE_TOKEN *pDescription = NULL) {
+		ITDPropertyItem *pItem = AddProperty(sID, pName, "password", sPassword.c_str(), pDescription);
+		if(pItem) {
+			ITDPROPERTY_UPDATE func = (ITDPROPERTY_UPDATE)+[](ITDPropertyItem *pItem, cstring *pPassword) -> bool {
+				*pPassword = pItem->Value();
+				return true;
+			};
+			pItem->RegisterUpdate(func, &sPassword);
+			func(pItem, &sPassword);
+		}
+		return pItem;
+	}
 };
 
 class ITDDocumentLock
